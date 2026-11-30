@@ -18461,10 +18461,10 @@ setInterval(() => { if (me) { renderStoryBar(); storySweep(); } }, 20000);
 function renderStoryBar() {
   const el = $('storyBar'); if (!el || !me) return;
   const list = Object.values(stories).filter(storyFresh).sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at)));
-  const add = me ? `<button class="sitem ig-sitem" id="stAdd"><div class="sring ig-add"><div class="sav">${avatarHtml(me)}</div><i class="ig-plus-badge">＋</i></div><small>استوری جدید</small></button>` : '';
+  const add = me ? `<button class="sitem" id="stAdd"><div class="sring add">＋</div><small>استوری من</small></button>` : '';
   const items = list.map(st => { const u = users[st.uid] || { name: st.name, uid: st.uid };
     const seen = st.uid !== me.uid && localStorage.getItem('sv_' + st.uid) === String(st.at);
-    return `<button class="sitem ig-sitem" data-st="${esc(st.uid)}"><div class="sring ig-ring ${seen ? 'seen' : ''}"><div class="sav">${avatarHtml(u)}</div></div><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`; }).join('');
+    return `<button class="sitem" data-st="${esc(st.uid)}"><div class="sring ${seen ? 'seen' : ''}"><div class="sav">${avatarHtml(u)}</div></div><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`; }).join('');
   el.innerHTML = (add || items) ? `<div class="srow">${add}${items}</div>` : '';
   $('stAdd')?.addEventListener('click', storyModal);
   el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => openStory(b.dataset.st));
@@ -18598,421 +18598,78 @@ function encodeStory(v, onProg, stopRef) {
     } catch (e) { reject(e); }
   });
 }
-const IG_ST_BG = [
-  { id: 'sunset', name: 'غروب', a: '#f09433', b: '#dc2743', c: '#bc1888' },
-  { id: 'neon', name: 'نئون', a: '#7c3aed', b: '#db2777', c: '#f97316' },
-  { id: 'aurora', name: 'شفق', a: '#06b6d4', b: '#3b82f6', c: '#6366f1' },
-  { id: 'emerald', name: 'زمرد', a: '#10b981', b: '#059669', c: '#0f766e' },
-  { id: 'gold', name: 'طلایی', a: '#f59e0b', b: '#b45309', c: '#451a03' },
-  { id: 'noir', name: 'تیره', a: '#1e293b', b: '#0f172a', c: '#020617' }
-];
-const IG_ST_FILTERS = [
-  { id: 'none', n: 'عادی', css: 'none' },
-  { id: 'warm', n: 'گرم', css: 'contrast(1.08) saturate(1.28) sepia(.16)' },
-  { id: 'juno', n: 'درخشان', css: 'contrast(1.16) saturate(1.38) brightness(1.04)' },
-  { id: 'cool', n: 'سرد', css: 'contrast(1.06) saturate(.92) hue-rotate(-10deg) brightness(1.03)' },
-  { id: 'neon', n: 'رویایی', css: 'saturate(1.55) contrast(1.14) hue-rotate(12deg)' },
-  { id: 'bw', n: 'نوستالژی', css: 'grayscale(1) contrast(1.2)' }
-];
-const IG_ST_STICKERS = [
-  { id: 'none', ic: '🚫', lbl: 'بدون برچسب' },
-  { id: 'loc', ic: '📍', lbl: 'تهران، ایران' },
-  { id: 'music', ic: '🎵', lbl: 'در حال گوش‌دادن به موزیک' },
-  { id: 'time', ic: '🕒', lbl: 'ساعت زنده' },
-  { id: 'ask', ic: '💬', lbl: 'نظرت چیه؟ بهم بگو!' },
-  { id: 'game', ic: '🎨', lbl: 'پایه نقاشی هستی؟' }
-];
-
-function igRoundedRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-function igWrapLines(ctx, text, maxW) {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-  const lines = [];
-  let cur = '';
-  for (const w of words) {
-    const nxt = cur ? cur + ' ' + w : w;
-    if (ctx.measureText(nxt).width > maxW && cur) { lines.push(cur); cur = w; }
-    else cur = nxt;
-  }
-  if (cur) lines.push(cur);
-  return lines.slice(0, 6);
-}
-async function renderIgStoryCanvas(opts) {
-  const W = 1080, H = 1920;
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d');
-  const flt = (IG_ST_FILTERS.find(x => x.id === opts.filter) || IG_ST_FILTERS[0]).css;
-
-  if (opts.mode === 'text' || !opts.imgEl) {
-    const bg = IG_ST_BG.find(x => x.id === opts.bg) || IG_ST_BG[0];
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, bg.a);
-    g.addColorStop(0.5, bg.b);
-    g.addColorStop(1, bg.c);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    ctx.save();
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(200, 320, 260, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(920, 1520, 320, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    if (opts.mood) {
-      ctx.save();
-      ctx.font = '140px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(opts.mood, W / 2, 430);
-      ctx.restore();
-    }
-  } else {
-    ctx.fillStyle = '#070b14';
-    ctx.fillRect(0, 0, W, H);
-    const img = opts.imgEl;
-    const iw = img.naturalWidth || img.width || W;
-    const ih = img.naturalHeight || img.height || H;
-    ctx.save();
-    if (flt !== 'none') ctx.filter = flt;
-    const coverScale = Math.max(W / iw, H / ih);
-    ctx.globalAlpha = 0.34;
-    ctx.drawImage(img, (W - iw * coverScale) / 2, (H - ih * coverScale) / 2, iw * coverScale, ih * coverScale);
-    ctx.globalAlpha = 1;
-    const fitScale = Math.min(W / iw, H / ih);
-    ctx.drawImage(img, (W - iw * fitScale) / 2, (H - ih * fitScale) / 2, iw * fitScale, ih * fitScale);
-    ctx.restore();
-  }
-
-  const txt = String(opts.overlayText || '').trim();
-  if (txt) {
-    ctx.save();
-    ctx.direction = 'rtl';
-    ctx.font = 'bold 62px Vazirmatn, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const lines = igWrapLines(ctx, txt, W - 180);
-    const lh = 84;
-    const boxH = lines.length * lh + 56;
-    const boxW = Math.min(W - 110, Math.max(360, ...lines.map(l => ctx.measureText(l).width + 96)));
-    const cy = opts.textPos === 'top' ? 390 : opts.textPos === 'bottom' ? 1420 : (opts.mode === 'text' ? 920 : 960);
-    if (opts.textStyle !== 'plain') {
-      igRoundedRect(ctx, (W - boxW) / 2, cy - boxH / 2, boxW, boxH, 38);
-      if (opts.textStyle === 'white') ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      else if (opts.textStyle === 'grad') {
-        const tg = ctx.createLinearGradient((W - boxW) / 2, cy, (W + boxW) / 2, cy);
-        tg.addColorStop(0, '#ec4899'); tg.addColorStop(1, '#8b5cf6');
-        ctx.fillStyle = tg;
-      } else ctx.fillStyle = 'rgba(10,14,26,0.72)';
-      ctx.fill();
-    }
-    ctx.fillStyle = opts.textStyle === 'white' ? '#0f172a' : '#ffffff';
-    ctx.shadowColor = opts.textStyle === 'plain' ? 'rgba(0,0,0,0.65)' : 'transparent';
-    ctx.shadowBlur = opts.textStyle === 'plain' ? 16 : 0;
-    const startY = cy - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, i) => ctx.fillText(l, W / 2, startY + i * lh));
-    ctx.restore();
-  }
-
-  if (opts.sticker && opts.sticker !== 'none') {
-    const stObj = IG_ST_STICKERS.find(s => s.id === opts.sticker);
-    const nowTime = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-    const label = opts.sticker === 'time' ? `🕒 ${nowTime}` : `${stObj?.ic || '✨'} ${opts.stickerText || stObj?.lbl || ''}`;
-    ctx.save();
-    ctx.direction = 'rtl';
-    ctx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const sw = Math.min(W - 140, ctx.measureText(label).width + 90);
-    const sy = opts.mode === 'text' ? 1320 : 1490;
-    igRoundedRect(ctx, (W - sw) / 2, sy - 48, sw, 96, 48);
-    ctx.fillStyle = 'rgba(255,255,255,0.94)';
-    ctx.shadowColor = 'rgba(0,0,0,0.28)';
-    ctx.shadowBlur = 24;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#111827';
-    ctx.fillText(label, W / 2, sy);
-    ctx.restore();
-  }
-
-  const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('canvas')), 'image/jpeg', 0.88));
-  return { blob, mime: 'image/jpeg', dur: 6, kind: 'image' };
-}
-
 function storyModal() {
   if (!subGate('گذاشتن استوری')) return;
-  const st = { abort: false, mode: 'media', bg: 'sunset', filter: 'none', textStyle: 'glass', textPos: 'mid', sticker: 'none', mood: '✨', imgUrl: null, imgEl: null, file: null, isVid: false, muted: false };
-  openModal(`<div class="ig-st-studio">
-    <div class="ig-st-top">
-      <h3>✨ استودیو استوری اینستاگرامی</h3>
-      <small>عکس، ویدیو یا استوری متنی با فیلتر، استیکر و ۱۲ ساعت نمایش زنده</small>
-    </div>
-    <div class="ig-st-tabs">
-      <button type="button" class="on" data-igtab="media">📸 عکس / ویدیو</button>
-      <button type="button" data-igtab="text">Aa استوری متنی</button>
-    </div>
-
-    <div id="igMediaPickWrap">
-      <label class="ig-st-drop" for="fileStory">
-        <span>📸</span>
-        <b>انتخاب عکس یا ویدیو از گالری</b>
-        <small>ویدیو تا ۶۰ ثانیه · همراه با فیلتر و استیکر</small>
-      </label>
-    </div>
-
-    <div id="igStudioStage" class="hidden">
-      <div class="ig-st-canvas-wrap">
-        <div class="ig-st-stage" id="igStStage">
-          <div class="ig-st-bg" id="igStBg"></div>
-          <img id="igStImg" class="hidden" alt="">
-          <video id="igStVid" class="hidden" playsinline muted loop autoplay></video>
-          <div id="igStMood" class="ig-st-mood hidden"></div>
-          <div id="igStOverlay" class="ig-st-overlay hidden"></div>
-          <div id="igStSticker" class="ig-st-sticker hidden"></div>
-        </div>
-      </div>
-
-      <div class="ig-st-tools">
-        <div id="igBgRow" class="hidden">
-          <div class="ig-st-lbl">🎨 پس‌زمینه استوری</div>
-          <div class="ig-st-pills">${IG_ST_BG.map((b, i) => `<button type="button" class="ig-bg-dot ${i === 0 ? 'on' : ''}" data-igbg="${b.id}" style="background:linear-gradient(135deg,${b.a},${b.b},${b.c})" title="${b.name}"></button>`).join('')}</div>
-          <div class="ig-st-lbl" style="margin-top:8px">😊 ایموجی حال‌وهوا</div>
-          <div class="ig-st-pills">${['', '✨', '❤️', '🔥', '👑', '🎨', '😂', '🌙', '🎧'].map((m, i) => `<button type="button" class="ig-chip ${i === 1 ? 'on' : ''}" data-igmood="${m}">${m || 'هیچی'}</button>`).join('')}</div>
-        </div>
-
-        <div id="igFilterRow" class="hidden">
-          <div class="ig-st-lbl">✨ فیلتر رنگی</div>
-          <div class="ig-st-pills">${IG_ST_FILTERS.map((f, i) => `<button type="button" class="ig-chip ${i === 0 ? 'on' : ''}" data-igflt="${f.id}">${f.n}</button>`).join('')}</div>
-        </div>
-
-        <div id="igTextTools">
-          <div class="ig-st-lbl">Aa متن روی استوری</div>
-          <input id="igOverlayIn" class="ig-st-in" maxlength="70" placeholder="متن دلخواهت رو بنویس…">
-          <div class="ig-st-pills" style="margin-top:6px">
-            <button type="button" class="ig-chip on" data-igstyle="glass">شیشه‌ای</button>
-            <button type="button" class="ig-chip" data-igstyle="white">کپسولی</button>
-            <button type="button" class="ig-chip" data-igstyle="grad">گرادیانت</button>
-            <button type="button" class="ig-chip" data-igstyle="plain">ساده</button>
-            <button type="button" class="ig-chip" data-igpos="top">بالا</button>
-            <button type="button" class="ig-chip on" data-igpos="mid">وسط</button>
-            <button type="button" class="ig-chip" data-igpos="bottom">پایین</button>
-          </div>
-        </div>
-
-        <div id="igStickerTools">
-          <div class="ig-st-lbl">🏷 برچسب و استیکر</div>
-          <div class="ig-st-pills">${IG_ST_STICKERS.map((s, i) => `<button type="button" class="ig-chip ${i === 0 ? 'on' : ''}" data-igstk="${s.id}">${s.ic} ${s.id === 'none' ? 'هیچی' : s.id === 'loc' ? 'مکان' : s.id === 'music' ? 'موزیک' : s.id === 'time' ? 'ساعت' : s.id === 'ask' ? 'نظر' : 'بازی'}</button>`).join('')}</div>
-          <input id="igStkIn" class="ig-st-in hidden" maxlength="32" placeholder="متن برچسب (مثلاً نام شهر یا آهنگ)…">
-        </div>
-
-        <div class="field" style="text-align:start;margin-top:8px">
-          <label>کپشن زیر استوری (اختیاری)</label>
-          <input id="sCap" maxlength="80" placeholder="توضیح کوتاه یا هشتگ…">
-        </div>
-        <div class="lvl" id="sProg" style="display:none"><i style="width:0"></i></div>
-      </div>
-
-      <button class="btn ig-st-pub" id="sGo" type="button">🚀 انتشار استوری</button>
-    </div>
-
-    <div class="acts2" style="margin-top:8px"><button class="btn ghost" id="sClose" type="button">بستن</button></div>
-  </div>`);
-
-  const paintStage = () => {
-    const stage = $('igStStage'); if (!stage) return;
-    const bgEl = $('igStBg'), imgEl = $('igStImg'), vidEl = $('igStVid');
-    const moodEl = $('igStMood'), ovEl = $('igStOverlay'), stkEl = $('igStSticker');
-    const flt = (IG_ST_FILTERS.find(x => x.id === st.filter) || IG_ST_FILTERS[0]).css;
-    const bg = IG_ST_BG.find(x => x.id === st.bg) || IG_ST_BG[0];
-
-    if (st.mode === 'text') {
-      bgEl.style.background = `linear-gradient(155deg,${bg.a},${bg.b},${bg.c})`;
-      bgEl.classList.remove('hidden'); imgEl.classList.add('hidden'); vidEl.classList.add('hidden');
-      $('igBgRow').classList.remove('hidden'); $('igFilterRow').classList.add('hidden');
-      $('igMediaPickWrap').classList.add('hidden'); $('igStudioStage').classList.remove('hidden');
-      moodEl.textContent = st.mood || '';
-      moodEl.classList.toggle('hidden', !st.mood);
-    } else {
-      bgEl.classList.add('hidden'); moodEl.classList.add('hidden'); $('igBgRow').classList.add('hidden');
-      if (!st.file) {
-        $('igMediaPickWrap').classList.remove('hidden'); $('igStudioStage').classList.add('hidden');
-        return;
-      }
-      $('igMediaPickWrap').classList.remove('hidden'); $('igStudioStage').classList.remove('hidden');
-      if (st.isVid) {
-        imgEl.classList.add('hidden'); vidEl.classList.remove('hidden');
-        vidEl.style.filter = flt;
-        $('igFilterRow').classList.add('hidden');
-      } else {
-        vidEl.classList.add('hidden'); imgEl.classList.remove('hidden');
-        imgEl.style.filter = flt;
-        $('igFilterRow').classList.remove('hidden');
-      }
-    }
-
-    const tx = ($('igOverlayIn')?.value || '').trim();
-    ovEl.textContent = tx;
-    ovEl.className = `ig-st-overlay pos-${st.textPos} st-${st.textStyle}${tx ? '' : ' hidden'}`;
-
-    const stkObj = IG_ST_STICKERS.find(x => x.id === st.sticker);
-    if (st.sticker !== 'none' && stkObj) {
-      const nowTime = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-      const custom = ($('igStkIn')?.value || '').trim();
-      stkEl.textContent = st.sticker === 'time' ? `🕒 ${nowTime}` : `${stkObj.ic} ${custom || stkObj.lbl}`;
-      stkEl.classList.remove('hidden');
-    } else {
-      stkEl.classList.add('hidden');
-    }
-  };
-
-  $('sClose').onclick = () => {
-    st.abort = true;
-    if (st.imgUrl) { try { URL.revokeObjectURL(st.imgUrl); } catch (_) {} }
-    closeModal();
-  };
-
-  $('modalCard').querySelectorAll('[data-igtab]').forEach(b => b.onclick = () => {
-    st.mode = b.dataset.igtab;
-    $('modalCard').querySelectorAll('[data-igtab]').forEach(x => x.classList.toggle('on', x === b));
-    paintStage();
-  });
-  $('modalCard').querySelectorAll('[data-igbg]').forEach(b => b.onclick = () => {
-    st.bg = b.dataset.igbg;
-    $('modalCard').querySelectorAll('[data-igbg]').forEach(x => x.classList.toggle('on', x === b));
-    paintStage();
-  });
-  $('modalCard').querySelectorAll('[data-igmood]').forEach(b => b.onclick = () => {
-    st.mood = b.dataset.igmood;
-    $('modalCard').querySelectorAll('[data-igmood]').forEach(x => x.classList.toggle('on', x === b));
-    paintStage();
-  });
-  $('modalCard').querySelectorAll('[data-igflt]').forEach(b => b.onclick = () => {
-    st.filter = b.dataset.igflt;
-    $('modalCard').querySelectorAll('[data-igflt]').forEach(x => x.classList.toggle('on', x === b));
-    paintStage();
-  });
-  $('modalCard').querySelectorAll('[data-igstyle]').forEach(b => b.onclick = () => {
-    st.textStyle = b.dataset.igstyle;
-    $('modalCard').querySelectorAll('[data-igstyle]').forEach(x => x.classList.toggle('on', x === b));
-    paintStage();
-  });
-  $('modalCard').querySelectorAll('[data-igpos]').forEach(b => b.onclick = () => {
-    st.textPos = b.dataset.igpos;
-    $('modalCard').querySelectorAll('[data-igpos]').forEach(x => x.classList.toggle('on', x === b));
-    paintStage();
-  });
-  $('modalCard').querySelectorAll('[data-igstk]').forEach(b => b.onclick = () => {
-    st.sticker = b.dataset.igstk;
-    $('modalCard').querySelectorAll('[data-igstk]').forEach(x => x.classList.toggle('on', x === b));
-    $('igStkIn')?.classList.toggle('hidden', st.sticker === 'none' || st.sticker === 'time');
-    paintStage();
-  });
-  $('igOverlayIn')?.addEventListener('input', paintStage);
-  $('igStkIn')?.addEventListener('input', paintStage);
-
+  const st = { abort: false };
+  openModal(`<h3>🎬 استوری کلیپ</h3><p style="color:var(--mut);line-height:1.9;margin:6px 0">عکس یا ویدیو (حداکثر ۱ دقیقه) — مثل اینستاگرام، تا ۱۲ ساعت می‌ماند.</p>
+    <label class="btn" for="fileStory" style="display:block;text-align:center;cursor:pointer;margin-top:10px">📸 انتخاب عکس یا ویدیو</label>
+    <div id="sBox"></div><div class="acts2"><button class="btn ghost" id="sClose">بستن</button></div>`);
+  $('sClose').onclick = () => { st.abort = true; closeModal(); };
   $('fileStory').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     const isImg = String(f.type || '').startsWith('image/');
     const isVid = String(f.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(f.name || '');
     if (!isImg && !isVid) return toast('فقط عکس یا ویدیو');
-    if (st.imgUrl) { try { URL.revokeObjectURL(st.imgUrl); } catch (_) {} }
-    st.file = f; st.isVid = !isImg; st.mode = 'media'; st.imgEl = null;
-    st.imgUrl = URL.createObjectURL(f);
-    $('modalCard').querySelectorAll('[data-igtab]').forEach(x => x.classList.toggle('on', x.dataset.igtab === 'media'));
-    if (isImg) {
-      const imgEl = $('igStImg');
-      imgEl.onload = () => { st.imgEl = imgEl; paintStage(); };
-      imgEl.src = st.imgUrl;
-    } else {
-      const vidEl = $('igStVid');
-      vidEl.src = st.imgUrl;
-      vidEl.play().catch(() => {});
-    }
-    paintStage();
-  };
-
-  $('sGo').onclick = async () => {
-    const overlayText = ($('igOverlayIn')?.value || '').trim();
-    const stkText = ($('igStkIn')?.value || '').trim();
-    const cap = (($('sCap')?.value || '').trim() || (st.isVid && overlayText ? overlayText : '')).slice(0, 80);
-    if (st.mode === 'text' && !overlayText && !cap) return toast('برای استوری متنی یک متن بنویس ✨');
-    if (st.mode === 'media' && !st.file) return toast('اول یک عکس یا ویدیو انتخاب کن 📸');
-    if ((cap && !isStaff() && badCheck(cap)) || (overlayText && !isStaff() && badCheck(overlayText)) || (stkText && !isStaff() && badCheck(stkText))) {
-      return toast('🤖 متن استوری نامناسب است.');
-    }
-
-    $('sGo').disabled = true; $('sGo').textContent = 'در حال آماده‌سازی…'; $('sProg').style.display = 'block';
-    const setProg = p => { const b = $('sProg') && $('sProg').firstChild; if (b) b.style.width = p + '%'; };
+    st.file = f;
+    $('sBox').innerHTML = '<p style="color:var(--mut);margin-top:10px">در حال آماده‌سازی…</p>';
     try {
-      let r;
-      const needsCanvas = st.mode === 'text' || (!st.isVid && st.imgEl && (st.filter !== 'none' || overlayText || st.sticker !== 'none'));
-      if (needsCanvas) {
-        setProg(35);
-        r = await renderIgStoryCanvas({
-          mode: st.mode,
-          imgEl: st.imgEl,
-          bg: st.bg,
-          mood: st.mood,
-          filter: st.filter,
-          overlayText,
-          textStyle: st.textStyle,
-          textPos: st.textPos,
-          sticker: st.sticker,
-          stickerText: stkText
-        });
-        setProg(100);
-      } else {
-        r = await prepareStoryAsset(st.file, setProg, st);
-      }
-
-      if (r.blob.size > STORY_LIMIT) throw new Error('big');
-      $('sGo').textContent = 'در حال انتشار…';
-      await delStory(me.uid, true);
-      const at = Date.now();
-      const mime = r.mime || 'image/jpeg';
-      const ext = /png/.test(mime) ? 'png' : /webp/.test(mime) ? 'webp' : /jpeg|jpg/.test(mime) ? 'jpg' : /mp4/.test(mime) ? 'mp4' : 'webm';
-      const sp = me.uid + '/' + at + '.' + ext;
-      let url = '', usedBucket = 'stories', upErr = null;
-      for (const bucket of ['stories', 'postino', 'chat']) {
+      let preview = '';
+      const u = URL.createObjectURL(f);
+      if (isImg) preview = `<img src="${u}" alt="" style="max-width:100%;max-height:220px;border-radius:14px;margin-top:8px;object-fit:contain">`;
+      else preview = `<video src="${u}" playsinline muted style="max-width:100%;max-height:220px;border-radius:14px;margin-top:8px"></video>`;
+      $('sBox').innerHTML = preview + `<div class="field" style="text-align:start;margin-top:10px"><label>توضیح (اختیاری)</label><input id="sCap" maxlength="80"></div>
+        <div class="lvl" id="sProg" style="display:none"><i style="width:0"></i></div><button class="btn" id="sGo">انتشار استوری</button>`;
+      $('sGo').onclick = async () => {
+        const cap = $('sCap').value.trim().slice(0, 80);
+        if (cap && !isStaff() && badCheck(cap)) return toast('🤖 توضیح نامناسب است.');
+        $('sGo').disabled = true; $('sGo').textContent = 'در حال آماده‌سازی…'; $('sProg').style.display = 'block';
         try {
-          const up = await supa.storage.from(bucket).upload(sp, r.blob, { contentType: mime, cacheControl: '43200', upsert: true });
-          if (up.error) { upErr = up.error; continue; }
-          url = supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl;
-          usedBucket = bucket;
-          upErr = null;
-          break;
-        } catch (e) { upErr = e; }
-      }
-      if (!url) throw upErr || new Error('upload');
-      try {
-        await setDoc(doc(db, 'stories', me.uid), {
-          uid: me.uid, name: me.name, cap, at,
-          dur: Math.round(r.dur || (r.kind === 'image' ? 6 : STORY_MAX)),
-          mime, url, sp, bucket: usedBucket, kind: r.kind || (st.mode === 'text' || !st.isVid ? 'image' : 'video')
-        });
-      } catch (e) {
-        try { supa.storage.from(usedBucket).remove([sp]); } catch (_) {}
-        throw e;
-      }
-      stories[me.uid] = { uid: me.uid, name: me.name, cap, at, dur: Math.round(r.dur || 6), mime, url, sp, kind: r.kind || 'image' };
-      if (st.imgUrl) { try { URL.revokeObjectURL(st.imgUrl); } catch (_) {} }
-      try { renderStoryBar(); ptStoriesPaint(); } catch (_) {}
-      closeModal(); toast('🎬 استوری اینستاگرامی منتشر شد');
+          const r = await prepareStoryAsset(st.file, p => { const b = $('sProg') && $('sProg').firstChild; if (b) b.style.width = p + '%'; }, st);
+          if (r.blob.size > STORY_LIMIT) throw new Error('big');
+          $('sGo').textContent = 'در حال ارسال…';
+          await delStory(me.uid, true);
+          const at = Date.now();
+          const mime = r.mime || 'video/mp4';
+          const ext = /png/.test(mime) ? 'png' : /webp/.test(mime) ? 'webp' : /jpeg|jpg/.test(mime) ? 'jpg' : /mp4/.test(mime) ? 'mp4' : 'webm';
+          const sp = me.uid + '/' + at + '.' + ext;
+          let url = '', usedBucket = 'stories', upErr = null;
+          for (const bucket of ['stories', 'postino', 'chat']) {
+            try {
+              const up = await supa.storage.from(bucket).upload(sp, r.blob, { contentType: mime, cacheControl: '43200', upsert: true });
+              if (up.error) { upErr = up.error; continue; }
+              url = supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl;
+              usedBucket = bucket;
+              upErr = null;
+              break;
+            } catch (e) { upErr = e; }
+          }
+          if (!url) throw upErr || new Error('upload');
+          try {
+            await setDoc(doc(db, 'stories', me.uid), {
+              uid: me.uid, name: me.name, cap, at,
+              dur: Math.round(r.dur || (r.kind === 'image' ? 5 : STORY_MAX)),
+              mime, url, sp, bucket: usedBucket, kind: r.kind || (isImg ? 'image' : 'video')
+            });
+          } catch (e) {
+            try { supa.storage.from(usedBucket).remove([sp]); } catch (_) {}
+            throw e;
+          }
+          // optimistic UI
+          stories[me.uid] = { uid: me.uid, name: me.name, cap, at, dur: Math.round(r.dur || 5), mime, url, sp, kind: r.kind || (isImg ? 'image' : 'video') };
+          try { renderStoryBar(); } catch (_) {}
+          closeModal(); toast('🎬 استوری منتشر شد');
+        } catch (err) {
+          if (!st.abort) {
+            console.warn(err);
+            const m = String(err && (err.message || err.error || err) || '');
+            toast(/big/i.test(m) ? 'حجم فایل زیاد است' : /bucket|not found|policy|row-level|JWT/i.test(m) ? 'ذخیره‌سازی استوری در دسترس نیست؛ بعداً دوباره تلاش کن' : 'منتشر نشد. فایل کوتاه‌تر یا دیگری را امتحان کنید.');
+            $('sGo').disabled = false; $('sGo').textContent = 'انتشار استوری';
+            $('sProg').style.display = 'none';
+          }
+        }
+      };
     } catch (err) {
-      if (!st.abort) {
-        console.warn(err);
-        const m = String(err && (err.message || err.error || err) || '');
-        toast(/big/i.test(m) ? 'حجم فایل زیاد است' : /bucket|not found|policy|row-level|JWT/i.test(m) ? 'ذخیره‌سازی استوری در دسترس نیست؛ بعداً دوباره تلاش کن' : 'منتشر نشد. فایل یا متن دیگری را امتحان کنید.');
-        $('sGo').disabled = false; $('sGo').textContent = '🚀 انتشار استوری';
-        $('sProg').style.display = 'none';
-      }
+      $('sBox').innerHTML = '<p class="err">این فایل خوانده نشد. عکس یا ویدیوی معتبر انتخاب کنید.</p>';
     }
   };
 }
@@ -19027,12 +18684,10 @@ function closeStory() {
 async function openStory(uid) {
   const s = stories[uid]; if (!storyFresh(s)) return;
   if (!s.mime) { if (uid === me.uid) delStory(uid, true); return toast('این استوری قدیمی و خراب است. دوباره بگذار.'); }
-  const order = Object.values(stories).filter(storyFresh).sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at))).map(x => x.uid);
-  const idx = order.indexOf(uid), prevUid = idx > 0 ? order[idx - 1] : null, nextUid = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null;
   const ov = $('storyView'); ov.classList.remove('hidden'); ov.innerHTML = '<div class="sload">در حال بارگذاری…</div>';
   try {
     if (s.url) storyUrl = s.url;
-    else {
+    else {   // استوری‌های قدیمیِ تکه‌تکه (تا وقتی منقضی شوند)
       const sn = await getDocs(query(collection(db, 'stories', uid, 'parts'), orderBy('i')));
       if (sn.docs.length < (s.parts || 1)) throw new Error('incomplete');
       storyUrl = URL.createObjectURL(b64blob(sn.docs.map(d => d.data().d).join(''), s.mime));
@@ -19043,70 +18698,32 @@ async function openStory(uid) {
       ? `<img class="story-media" src="${storyUrl}" alt="" style="flex:1;min-height:0;width:100%;object-fit:contain;background:#000">`
       : `<video class="story-media" src="${storyUrl}" autoplay playsinline webkit-playsinline muted></video>`;
     ov.innerHTML = `<div class="sprog"><i id="stP"></i></div>
-      <div class="sh"><div class="sav">${avatarHtml(u)}</div><b>${esc(u.name || s.name || '')}<small>${agoFa(s.at)}</small></b>${own ? '<button id="stAddNew" title="استوری جدید" aria-label="استوری جدید">＋</button>' : ''}${canDel ? '<button id="stDel" aria-label="حذف">🗑</button>' : ''}<button id="stX" aria-label="بستن">✕</button></div>
-      <div class="ig-st-stage-view">${media}</div>
-      ${prevUid ? '<button type="button" class="ig-st-nav prev" id="stPrev" aria-label="استوری قبلی">›</button>' : ''}
-      ${nextUid ? '<button type="button" class="ig-st-nav next" id="stNext" aria-label="استوری بعدی">‹</button>' : ''}
+      <div class="sh"><div class="sav">${avatarHtml(u)}</div><b>${esc(u.name || s.name || '')}<small>${agoFa(s.at)}</small></b>${canDel ? '<button id="stDel" aria-label="حذف">🗑</button>' : ''}<button id="stX" aria-label="بستن">✕</button></div>
+      ${media}
       ${s.cap ? `<div class="sc">${esc(s.cap)}</div>` : ''}
       ${own ? '<button class="sviews" id="stV">👁 ۰ بازدید</button>' : ''}`;
     const v = ov.querySelector('video');
-    const dur = s.dur || (isImg ? 6 : 60);
-    let mediaCtrl = null;
+    const dur = s.dur || (isImg ? 5 : 60);
     if (isImg || !v) {
-      let elapsed = 0, lastT = Date.now(), paused = false;
-      mediaCtrl = {
-        pause() { if (!paused) { elapsed += Date.now() - lastT; paused = true; } },
-        play() { if (paused) { lastT = Date.now(); paused = false; } return Promise.resolve(); }
-      };
+      // تایمر پیشرفت مثل اینستا برای عکس
+      const t0 = Date.now();
       const tick = () => {
         if ($('storyView').classList.contains('hidden')) return;
-        const tot = paused ? elapsed : elapsed + (Date.now() - lastT);
-        const p = Math.min(100, (tot / (dur * 1000)) * 100);
+        const p = Math.min(100, ((Date.now() - t0) / (dur * 1000)) * 100);
         const bar = $('stP'); if (bar) bar.style.width = p + '%';
-        if (p >= 100) return nextUid ? openStory(nextUid) : closeStory();
+        if (p >= 100) return closeStory();
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-      try { sgStoryInit(uid, s, mediaCtrl, ov); } catch (_) {}
+      try { sgStoryInit(uid, s, null, ov); } catch (_) {}
     } else {
-      mediaCtrl = v;
       v.ontimeupdate = () => { const p = $('stP'); if (p) p.style.width = Math.min(100, v.currentTime / dur * 100) + '%'; };
-      v.onended = () => (nextUid ? openStory(nextUid) : closeStory());
+      v.onended = closeStory;
       v.onerror = () => { closeStory(); toast('این ویدیو پخش نشد'); };
       v.onclick = () => (v.paused ? v.play() : v.pause());
       v.play().catch(() => {});
       sgStoryInit(uid, s, v, ov);
     }
-
-    const stageEl = ov.querySelector('.ig-st-stage-view');
-    let holdTimer = null, didHold = false, lastTap = 0;
-    stageEl?.addEventListener('pointerdown', e => {
-      didHold = false;
-      holdTimer = setTimeout(() => { didHold = true; mediaCtrl?.pause(); }, 220);
-      const now = Date.now();
-      if (now - lastTap < 280) {
-        clearTimeout(holdTimer);
-        const burst = document.createElement('span');
-        burst.className = 'ig-st-heartburst';
-        burst.textContent = '❤️';
-        burst.style.left = e.clientX + 'px';
-        burst.style.top = e.clientY + 'px';
-        ov.appendChild(burst);
-        setTimeout(() => burst.remove(), 750);
-        if (!own) {
-          const lk = ov.querySelector('#sgLike');
-          if (lk && !lk.classList.contains('on')) lk.click();
-        }
-        lastTap = 0;
-      } else lastTap = now;
-    });
-    const relHold = () => { clearTimeout(holdTimer); if (didHold) { didHold = false; mediaCtrl?.play?.(); } };
-    stageEl?.addEventListener('pointerup', relHold);
-    stageEl?.addEventListener('pointercancel', relHold);
-
-    $('stPrev')?.addEventListener('click', e => { e.stopPropagation(); openStory(prevUid); });
-    $('stNext')?.addEventListener('click', e => { e.stopPropagation(); openStory(nextUid); });
-    $('stAddNew')?.addEventListener('click', e => { e.stopPropagation(); closeStory(); storyModal(); });
     $('stX').onclick = closeStory;
     $('stDel')?.addEventListener('click', async () => { closeStory(); await delStory(uid); });
     let ty = 0; ov.ontouchstart = e => { ty = e.touches[0].clientY; }; ov.ontouchend = e => { if (e.changedTouches[0].clientY - ty > 120) closeStory(); };
@@ -19121,10 +18738,10 @@ async function openStory(uid) {
         const b = $('stV'); if (b) b.textContent = '👁 ' + fa(views.length) + ' بازدید';
       }, () => {});
       $('stV').onclick = () => {
-        mediaCtrl?.pause?.(); const l = document.createElement('div'); l.className = 'svlist';
+        v.pause(); const l = document.createElement('div'); l.className = 'svlist';
         l.innerHTML = `<div class="svbox"><h4>👁 ${fa(views.length)} بازدید</h4>${views.map(x => { const w = users[x.uid] || { name: x.name }; return `<div class="svrow"><span class="sav">${avatarHtml(w)}</span><b>${esc(w.name || x.name || '')}</b><small>${agoFa(x.at)}</small></div>`; }).join('') || '<p class="empty" style="padding:14px">هنوز کسی ندیده</p>'}<button class="btn" id="svOk">باشه</button></div>`;
         ov.appendChild(l);
-        const done = () => { l.remove(); mediaCtrl?.play?.().catch?.(() => {}); };
+        const done = () => { l.remove(); v.play().catch(() => {}); };
         l.querySelector('#svOk').onclick = done; l.onclick = e => { if (e.target === l) done(); };
       };
     }
@@ -22572,31 +22189,15 @@ function sgStoryInit(uid, s, v, ov) {
   };
   load();
   const inp = wrap.querySelector('#sgIn');
-  inp.onfocus = () => v?.pause?.();
-  inp.onblur = () => { if (live() && !ov.querySelector('.svlist')) v?.play?.()?.catch?.(() => {}); };
-  const spawnEmojiRain = em => {
-    for (let i = 0; i < 6; i++) {
-      const sp = document.createElement('span');
-      sp.className = 'ig-st-float-em';
-      sp.textContent = em;
-      sp.style.left = (15 + Math.random() * 70) + '%';
-      sp.style.animationDelay = (i * 75) + 'ms';
-      ov.appendChild(sp);
-      setTimeout(() => sp.remove(), 1450);
-    }
-  };
+  inp.onfocus = () => v.pause();
+  inp.onblur = () => { if (live() && !ov.querySelector('.svlist')) v.play().catch(() => {}); };
   const send = async text => {
     text = String(text || '').trim(); if (!text || busy) return;
     if (isMuted(me)) return toast('🔇 شما ساکت شده‌اید');
     if (!isAdmin() && badCheck(text)) return toast('🤖 این ریکشن حاوی کلمه‌ی نامناسب است');
     busy = true;
-    try {
-      const id = await dgRpc('sg_react', { ...key, p_text: text });
-      reacts.push({ id, uid: me.uid, text, at: new Date().toISOString() });
-      inp.value = ''; paint();
-      if (/^[\p{Emoji}\uFE0F\u200D]+$/u.test(text) && text.length <= 6) spawnEmojiRain(text);
-      toast('✅ ریکشن ثبت شد');
-    } catch (e) { toast(sgErr(e)); }
+    try { const id = await dgRpc('sg_react', { ...key, p_text: text }); reacts.push({ id, uid: me.uid, text, at: new Date().toISOString() }); inp.value = ''; paint(); toast('✅ ریکشن ثبت شد'); }
+    catch (e) { toast(sgErr(e)); }
     busy = false;
   };
   wrap.querySelector('.sg-quick').onclick = e => { const b = e.target.closest('[data-q]'); if (b) send(b.dataset.q); };
@@ -22608,13 +22209,13 @@ function sgStoryInit(uid, s, v, ov) {
     try {
       await dgRpc('sg_like_story', { ...key, p_on: !liked });
       if (liked) { likes = likes.filter(x => x.liker !== me.uid); sgCounts[uid] = { ...sgN(uid), uid, likes: Math.max(0, sgN(uid).likes - 1) }; }
-      else { likes.push({ liker: me.uid, at: new Date().toISOString() }); sgCounts[uid] = { ...sgN(uid), uid, likes: sgN(uid).likes + 1 }; navigator.vibrate?.(20); spawnEmojiRain('❤️'); }
+      else { likes.push({ liker: me.uid, at: new Date().toISOString() }); sgCounts[uid] = { ...sgN(uid), uid, likes: sgN(uid).likes + 1 }; navigator.vibrate?.(20); }
       paint(); renderStoryBar();
     } catch (e) { toast(sgErr(e)); }
     busy = false;
   });
   wrap.querySelector('#sgCm').onclick = () => {
-    v?.pause?.(); const l = document.createElement('div'); l.className = 'svlist';
+    v.pause(); const l = document.createElement('div'); l.className = 'svlist';
     const rowsHtml = () => {
       const likers = likes.map(x => users[x.liker]).filter(Boolean);
       return `<div class="svbox"><h4>💬 ${fa(reacts.length)} ریکشن • ❤️ ${fa(likes.length)} لایک</h4>
@@ -22624,7 +22225,7 @@ function sgStoryInit(uid, s, v, ov) {
         <button class="btn" id="sgOk" type="button">بستن</button></div>`;
     };
     const draw = () => { l.innerHTML = rowsHtml(); l.querySelector('#sgOk').onclick = done; };
-    const done = () => { l.remove(); if (live()) v?.play?.()?.catch?.(() => {}); };
+    const done = () => { l.remove(); if (live()) v.play().catch(() => {}); };
     l.onclick = async e => {
       if (e.target === l) return done();
       const d = e.target.closest('[data-del]'); if (!d) return;
@@ -23127,13 +22728,13 @@ function modCnt() { try { return (reportsOpen?.length || 0) + pendingPhotos().le
 function hmStories() {
   try {
     const list = Object.values(stories).filter(storyFresh).sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at)));
-    const add = me ? `<button class="hm-st ig-st" data-hb="stadd" type="button"><span class="hm-ring ig-add"><span class="sav">${avatarHtml(me)}</span><i class="ig-plus-badge">＋</i></span><small>استوری جدید</small></button>` : '';
+    const add = me ? '<button class="hm-st" data-hb="stadd" type="button"><span class="hm-ring add">＋</span><small>استوری من</small></button>' : '';
     const items = list.map(st => {
       const u = users[st.uid] || { name: st.name, uid: st.uid };
       const seen = st.uid !== me.uid && localStorage.getItem('sv_' + st.uid) === String(st.at);
-      return `<button class="hm-st ig-st" data-hst="${esc(st.uid)}" type="button"><span class="hm-ring ig-ring ${seen ? 'seen' : ''}"><span class="sav">${avatarHtml(u)}</span></span><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`;
+      return `<button class="hm-st" data-hst="${esc(st.uid)}" type="button"><span class="hm-ring ${seen ? 'seen' : ''}"><span class="sav">${avatarHtml(u)}</span></span><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`;
     }).join('');
-    return (add || items) ? `<div class="hm-stories ig-stories">${add}${items}</div>` : '';
+    return (add || items) ? `<div class="hm-stories">${add}${items}</div>` : '';
   } catch (e) { return ''; }
 }
 function hmRow(id) {
@@ -23298,34 +22899,26 @@ function __hubPaint() {
   const menuN = (evCount ? (() => { try { return evCount(); } catch (e) { return 0; } })() : 0) + (isStaff() ? modCnt() : 0);
   const stack = onl.slice(0, 3).map(u => `<span class="hm-sa">${avatarHtml(u)}</span>`).join('');
   const evN = (() => { try { return evCount(); } catch (e) { return 0; } })();
-  const h = `<div class="hm-head ig-head">
+  const h = `<div class="hm-head">
     <button class="hm-tool hm-menu" data-hb="menu" type="button" aria-label="منو">☰${menuN ? `<i class="nb">${fa(menuN)}</i>` : ''}</button>
     <button class="hm-av" data-hb="me" type="button" aria-label="پروفایل من"><div class="av ${frameCls(me)}">${avatarHtml(me)}</div></button>
     <div class="hm-id"><b>${esc(me.name || '')}</b><div class="hm-lv"><small>Level ${fa(levelOf(p))}</small><span class="hm-xp"><i style="width:${p % 100}%"></i></span></div></div>
     <button class="hm-chip" data-hb="wallet" type="button" aria-label="کیف پول">${coinTxt(coinsOf(me))}</button>
     <button class="hm-chip" data-hb="league" type="button" aria-label="لیگ">🏆 <b>${fa(cupsOf(me))}</b></button>
-    <button class="hm-tool hm-stbtn" data-hb="stadd" type="button" aria-label="استوری جدید" title="گذاشتن استوری">📸</button>
     <button class="hm-tool hm-bell" data-hb="reqs" type="button" aria-label="درخواست‌ها">🔔${nb(reqs)}</button>
   </div>
   <div class="hm-tools">
-    <button class="hm-search ig-search" data-hb="search" type="button"><span>🔍</span>جستجوی گفتگو، دوست یا کاربر…</button>
+    <button class="hm-search" data-hb="search" type="button"><span>🔍</span>جستجوی گفتگو یا کاربر</button>
   </div>
   ${hmStories()}
-  <div class="hm-ig-dock" aria-label="دسترسی سریع پرو چت">
-    <button class="hm-ig-btn pink" data-hb="stadd" type="button"><span>📸</span><b>استوری</b></button>
-    <button class="hm-ig-btn vio" data-hb="postino" type="button"><span>✨</span><b>پستینو</b></button>
-    <button class="hm-ig-btn sky" data-hb="public" type="button"><span>💬</span><b>چت‌روم</b></button>
-    <button class="hm-ig-btn emr" data-hb="clans" type="button"><span>🏰</span><b>اتحادها</b></button>
-    <button class="hm-ig-btn gld" data-hb="shop" type="button"><span>🎁</span><b>فروشگاه</b></button>
-  </div>
-  <button class="hm-hero ig-hero" data-hb="games" type="button">
+  <button class="hm-hero" data-hb="games" type="button">
     <span class="hm-hx"></span><span class="hm-hy"></span>
     <svg class="hm-art" viewBox="0 0 90 90" aria-hidden="true"><path d="M8 66 Q22 14 44 50 T82 26" fill="none" stroke="#f5d77a" stroke-width="6" stroke-linecap="round"/><circle cx="68" cy="68" r="9" fill="none" stroke="#5affc8" stroke-width="5"/><path d="M14 80 L30 80" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/></svg>
     <span class="hm-ht"><b>نقاشی آنلاین</b><small>بکش، حدس بزن و با دوستات رقابت کن</small>
       <span class="hm-hr"><span class="hm-stack">${stack}</span><span class="hm-on">${fa(onlineCount())} نفر آنلاین</span></span>
       <span class="hm-go">${ICO('games','🎮')} ورود به بازی</span></span>
   </button>
-  <div class="hm-sec"><b>کانال رسمی و گفتگوها</b><button class="hm-flt ${onlyUnread ? 'on' : ''}" data-hb="filter" type="button" aria-label="فقط خوانده‌نشده‌ها">☷</button></div>
+  <div class="hm-sec"><b>کانال رسمی</b><button class="hm-flt ${onlyUnread ? 'on' : ''}" data-hb="filter" type="button" aria-label="فقط خوانده‌نشده‌ها">☷</button></div>
   <div class="hm-list">${hmList()}</div>`;
   if ($('hub').dataset.h !== h) { $('hub').dataset.h = h; $('hub').innerHTML = h; }
 }
@@ -23337,9 +22930,6 @@ $('hub').onclick = e => {
   const k = b.dataset.hb, list = (st, tt = 'chats') => { subTab = st; hubSet(false); setTopTab(tt); };
   if (k === 'menu') return hmDrawer(true);
   if (k === 'stadd') return storyModal();
-  if (k === 'postino') { if (typeof ptOpen === 'function') ptOpen(); return; }
-  if (k === 'public') return openRoom('public');
-  if (k === 'clans') { if (typeof openClansPage === 'function') openClansPage(); return; }
   if (k === 'search') { hubSet(false); return setTopTab('search'); }
   if (k === 'filter') return $('btnFilter').click();
   if (k === 'league') return usersHub('leagues');
@@ -24532,11 +24122,11 @@ function ptStoriesPaint() {
   el.classList.remove('hidden');
   const list = Object.values(stories).filter(st => typeof storyFresh === 'function' ? storyFresh(st) : true)
     .sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at)));
-  const add = `<button class="pt-st-it ig-st" data-ptst="add" type="button"><span class="pt-st-ring ig-add"><span class="sav">${avatarHtml(me)}</span><i class="ig-plus-badge">＋</i></span><small>استوری جدید</small></button>`;
+  const add = `<button class="pt-st-it" data-ptst="add" type="button"><span class="pt-st-ring add">＋</span><small>استوری من</small></button>`;
   const items = list.map(st => {
     const u = users[st.uid] || { name: st.name, uid: st.uid };
     const seen = st.uid !== me.uid && localStorage.getItem('sv_' + st.uid) === String(st.at);
-    return `<button class="pt-st-it ig-st" data-ptst="${esc(st.uid)}" type="button"><span class="pt-st-ring ig-ring ${seen ? 'seen' : ''}"><span class="sav">${avatarHtml(u)}</span></span><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`;
+    return `<button class="pt-st-it" data-ptst="${esc(st.uid)}" type="button"><span class="pt-st-ring ${seen ? 'seen' : ''}"><span class="sav">${avatarHtml(u)}</span></span><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`;
   }).join('');
   el.innerHTML = add + items;
 }
@@ -31708,203 +31298,6 @@ html.lite .ps2-nav{backdrop-filter:none}
 .ps2-copy{
   padding:14px 4px 8px;border-top:1px solid rgba(167,243,208,.1);
   text-align:center;font-size:.78rem;color:#8cb39f;
-}
-
-/* ===== Instagram-Inspired Pro Chat Home, Buttons & Story Studio ===== */
-.hm-head.ig-head{
-  border-radius:22px!important;
-  background:linear-gradient(165deg,rgba(19,38,76,.9),rgba(11,22,46,.95))!important;
-  border:1px solid rgba(147,197,253,.32)!important;
-  box-shadow:0 12px 28px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16)!important;
-}
-[data-theme="light"] .hm-head.ig-head{
-  background:rgba(255,255,255,.92)!important;
-  border-color:rgba(124,58,237,.16)!important;
-  box-shadow:0 10px 26px -12px rgba(88,28,135,.18)!important;
-}
-.hm-search.ig-search{
-  border-radius:16px!important;
-  background:rgba(255,255,255,.07)!important;
-  border:1px solid rgba(148,163,184,.24)!important;
-}
-[data-theme="light"] .hm-search.ig-search{
-  background:rgba(15,23,42,.05)!important;
-  border-color:rgba(15,23,42,.1)!important;
-}
-.hm-ig-dock{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:2px 0 10px;
-}
-.hm-ig-btn{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  min-height:60px;padding:7px 2px;border-radius:18px;cursor:pointer;font:inherit;
-  background:linear-gradient(168deg,rgba(18,36,72,.88),rgba(9,20,42,.95));
-  border:1px solid rgba(147,197,253,.24);color:#e2e8f0;
-  box-shadow:0 8px 18px -10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);
-  transition:transform .14s ease,border-color .16s ease,box-shadow .16s ease;
-}
-.hm-ig-btn span{
-  width:30px;height:30px;border-radius:11px;display:grid;place-items:center;font-size:1.06rem;
-  background:rgba(255,255,255,.08);
-}
-.hm-ig-btn b{font-size:.67rem;font-weight:800;white-space:nowrap}
-.hm-ig-btn.pink span{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888)}
-.hm-ig-btn.vio span{background:linear-gradient(135deg,#8b5cf6,#ec4899)}
-.hm-ig-btn.sky span{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
-.hm-ig-btn.emr span{background:linear-gradient(135deg,#10b981,#0f766e)}
-.hm-ig-btn.gld span{background:linear-gradient(135deg,#f59e0b,#ea580c)}
-.hm-ig-btn:active{transform:scale(.94)}
-[data-theme="light"] .hm-ig-btn{
-  background:rgba(255,255,255,.92);color:#0f172a;border-color:rgba(124,58,237,.16);
-  box-shadow:0 6px 16px -8px rgba(15,23,42,.16);
-}
-[data-theme="light"] .hm-ig-btn span{color:#fff}
-
-/* Signature Instagram Story Rings */
-.hm-ring.ig-ring,.sring.ig-ring,.pt-st-ring.ig-ring{
-  background:linear-gradient(45deg,#f09433 0%,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888 100%)!important;
-  box-shadow:0 6px 16px -4px rgba(220,39,67,.48)!important;
-  padding:2.8px!important;position:relative;
-}
-.hm-ring.ig-ring.seen,.sring.ig-ring.seen,.pt-st-ring.ig-ring.seen{
-  background:rgba(148,163,184,.36)!important;box-shadow:none!important;
-}
-.hm-ring.ig-add,.sring.ig-add,.pt-st-ring.ig-add{
-  position:relative;padding:2.5px!important;overflow:visible!important;
-  background:linear-gradient(135deg,rgba(148,163,184,.4),rgba(100,116,139,.25))!important;
-  border:none!important;
-}
-.hm-ring.ig-add .sav,.sring.ig-add .sav,.pt-st-ring.ig-add .sav{
-  width:100%;height:100%;border-radius:50%;overflow:hidden;border:2px solid var(--bg,#071329);
-  display:grid;place-items:center;
-}
-.hm-ring.ig-add .sav img,.sring.ig-add .sav img,.pt-st-ring.ig-add .sav img{width:100%;height:100%;object-fit:cover}
-.ig-plus-badge{
-  position:absolute;bottom:-2px;right:-2px;width:21px;height:21px;border-radius:50%;
-  background:linear-gradient(180deg,#38bdf8,#2563eb);color:#fff;font-style:normal;
-  font-size:.82rem;font-weight:900;line-height:1;display:grid;place-items:center;
-  border:2px solid var(--bg,#071329);box-shadow:0 2px 8px rgba(37,99,235,.55);
-}
-
-/* Polished Instagram-Modern Bottom Nav Buttons */
-html body #nav{
-  border-radius:26px!important;
-  backdrop-filter:blur(16px);
-}
-html body #nav > button{
-  transition:transform .14s ease,color .18s ease!important;
-}
-html body #nav > button:active{transform:scale(.92)}
-html body #nav > button.on:not(.center) > span{
-  box-shadow:0 8px 20px -4px rgba(236,72,153,.42),0 0 14px rgba(56,189,248,.34)!important;
-}
-
-/* Instagram Story Studio inside Modal */
-.ig-st-studio{display:flex;flex-direction:column;gap:10px;text-align:start}
-.ig-st-top{text-align:center}
-.ig-st-top h3{margin:0;font-size:1.08rem;font-weight:900}
-.ig-st-top small{display:block;font-size:.75rem;color:var(--mut);margin-top:2px}
-.ig-st-tabs{
-  display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;
-  background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.2);
-}
-.ig-st-tabs button{
-  min-height:38px;border:none;border-radius:10px;background:transparent;color:var(--txt);
-  font:inherit;font-size:.83rem;font-weight:800;cursor:pointer;transition:all .16s;
-}
-.ig-st-tabs button.on{
-  background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);color:#fff;
-  box-shadow:0 4px 12px rgba(220,39,67,.35);
-}
-.ig-st-drop{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  padding:14px 12px;border-radius:18px;cursor:pointer;text-align:center;
-  background:linear-gradient(145deg,rgba(236,72,153,.14),rgba(59,130,246,.14));
-  border:1.5px dashed rgba(244,114,182,.55);
-}
-.ig-st-drop span{font-size:1.7rem}
-.ig-st-drop b{font-size:.88rem}
-.ig-st-drop small{font-size:.72rem;color:var(--mut)}
-
-.ig-st-canvas-wrap{display:flex;justify-content:center}
-.ig-st-stage{
-  position:relative;width:190px;aspect-ratio:9/16;border-radius:22px;overflow:hidden;
-  background:#070b14;border:2px solid rgba(255,255,255,.22);
-  box-shadow:0 14px 32px rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;
-}
-.ig-st-bg{position:absolute;inset:0}
-.ig-st-stage img,.ig-st-stage video{position:relative;z-index:1;width:100%;height:100%;object-fit:contain}
-.ig-st-mood{position:relative;z-index:2;font-size:3rem;transform:translateY(-36px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
-.ig-st-overlay{
-  position:absolute;left:10px;right:10px;z-index:3;text-align:center;font-size:.82rem;font-weight:900;
-  padding:7px 10px;border-radius:12px;line-height:1.45;word-break:break-word;pointer-events:none;
-}
-.ig-st-overlay.pos-top{top:14px}
-.ig-st-overlay.pos-mid{top:50%;transform:translateY(-50%)}
-.ig-st-overlay.pos-bottom{bottom:46px}
-.ig-st-overlay.st-glass{background:rgba(10,14,26,.72);color:#fff;border:1px solid rgba(255,255,255,.2)}
-.ig-st-overlay.st-white{background:rgba(255,255,255,.94);color:#0f172a}
-.ig-st-overlay.st-grad{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff}
-.ig-st-overlay.st-plain{background:transparent;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85)}
-.ig-st-sticker{
-  position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;
-  max-width:90%;overflow:hidden;text-overflow:ellipsis;
-  padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.94);color:#111827;
-  font-size:.69rem;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.3);
-}
-
-.ig-st-tools{display:flex;flex-direction:column;gap:6px}
-.ig-st-lbl{font-size:.75rem;font-weight:800;color:var(--mut)}
-.ig-st-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.ig-bg-dot{
-  width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;
-  transition:transform .14s;
-}
-.ig-bg-dot.on{border-color:#fff;transform:scale(1.14);box-shadow:0 0 0 2px #ec4899}
-.ig-chip{
-  padding:5px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.28);cursor:pointer;
-  background:rgba(148,163,184,.12);color:var(--txt);font:inherit;font-size:.74rem;font-weight:800;
-}
-.ig-chip.on{
-  background:linear-gradient(135deg,#ec4899,#8b5cf6);border-color:transparent;color:#fff;
-}
-.ig-st-in{
-  width:100%;padding:9px 11px;border-radius:12px;border:1px solid var(--line);
-  background:var(--panel2);color:var(--txt);font:inherit;font-size:.84rem;
-}
-.ig-st-pub{
-  background:linear-gradient(135deg,#f09433,#dc2743,#bc1888)!important;
-  color:#fff!important;border:none!important;font-weight:900!important;
-  box-shadow:0 8px 22px rgba(220,39,67,.38)!important;
-}
-
-/* Enhanced Instagram Story Viewer Controls & Animations */
-.ig-st-stage-view{flex:1;min-height:0;width:100%;display:flex;position:relative;user-select:none}
-.ig-st-nav{
-  position:absolute;top:50%;transform:translateY(-50%);z-index:6;
-  width:38px;height:56px;border:none;border-radius:14px;cursor:pointer;
-  background:rgba(0,0,0,.38);color:#fff;font-size:1.6rem;font-weight:900;
-  display:grid;place-items:center;backdrop-filter:blur(6px);
-}
-.ig-st-nav.prev{right:8px}
-.ig-st-nav.next{left:8px}
-.ig-st-heartburst{
-  position:fixed;z-index:350;pointer-events:none;font-size:4.2rem;
-  transform:translate(-50%,-50%) scale(.4);
-  animation:igHeartPop .75s cubic-bezier(.16,1.35,.3,1) forwards;
-}
-@keyframes igHeartPop{
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-10deg)}
-  35%{opacity:1;transform:translate(-50%,-55%) scale(1.25) rotate(8deg)}
-  100%{opacity:0;transform:translate(-50%,-95%) scale(.95)}
-}
-.ig-st-float-em{
-  position:absolute;bottom:90px;z-index:340;pointer-events:none;font-size:2rem;
-  animation:igEmojiRise 1.35s ease-out forwards;
-}
-@keyframes igEmojiRise{
-  0%{opacity:0;transform:translateY(0) scale(.6)}
-  20%{opacity:1;transform:translateY(-30px) scale(1.15)}
-  100%{opacity:0;transform:translateY(-240px) scale(.85)}
 }
 </style>
 </body>
