@@ -4342,7 +4342,7 @@ html body #splash.hidden{display:none!important}
       <div class="tb-l">
         <button class="chip bell" id="btnBell" aria-label="درخواست‌ها"><i class="pc-ico-ph" data-ico="bell" data-alt="🔔">🔔</i><span class="nb hidden" id="bellN"></span></button>
         <button class="chip hidden" id="btnMod" aria-label="پنل ناظر"><i class="pc-ico-ph" data-ico="shield" data-alt="🛡">🛡</i><span class="nb hidden" id="modN"></span></button>
-        <button class="chip coin" id="chipCoin" aria-label="الماس و فروشگاه"><i class="plusi">＋</i><b id="meCoins">۰</b><span class="dia"></span></button>
+        <button class="chip coin" id="chipCoin" aria-label="کیف پول و الماس"><i class="plusi">＋</i><b id="meCoins">۰</b><span class="dia"></span></button>
       </div>
       <div class="ttl"><i><i class="pc-ico-ph" data-ico="crown" data-alt="👑">👑</i></i><b>پرو چت</b></div>
       <button class="chip gear" id="btnGear" aria-label="تنظیمات"><i class="pc-ico-ph" data-ico="settings" data-alt="⚙️">⚙️</i></button>
@@ -4487,8 +4487,9 @@ html body #splash.hidden{display:none!important}
   <div id="lbActions" class="hidden"></div>
 </div>
 
-<script>(function(){var d=document.documentElement,n=navigator,c=n.connection||{};
-if((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||c.saveData)d.classList.add('lite');
+<script>(function(){var d=document.documentElement,n=navigator,c=n.connection||{},lp=null;
+try{lp=localStorage.getItem('pc_perf_lite');}catch(_){}
+if(lp==='1'||(lp!=='0'&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||c.saveData)))d.classList.add('lite');
 function v(){d.classList.toggle('hid',document.hidden)}document.addEventListener('visibilitychange',v);v();})();</script>
 <script>
 
@@ -8533,10 +8534,12 @@ function gvKick(root) {
         const w = v.closest('.gm-wrap');
         if (w && !w.classList.contains('is-ready')) {
           if (v.readyState >= 1) go();
-          else if (v.networkState === 3 || v.error || v.readyState === 0) w.classList.add('is-fb');
+          else if (v.networkState === 3 || v.error || v.readyState === 0) {
+            if (window.__gmErr) window.__gmErr(v); else w.classList.add('is-fb');
+          }
         }
       } catch (_) {}
-    }, 1800);
+    }, 1200);
   });
   scope.querySelectorAll('video[data-gv-still]').forEach(v => {
     if (v._gvs) {
@@ -8560,11 +8563,11 @@ function gvKick(root) {
         const w = v.closest('.gm-wrap');
         if (w && !w.classList.contains('is-ready')) {
           if (v.readyState >= 2) done();
-          else if (v.networkState === 3 || v.error) w.classList.add('is-fb');
-          else if (v.readyState === 0) { try { v.preload = 'auto'; } catch (_) {} }
+          else if (window.__gmErr) window.__gmErr(v);
+          else w.classList.add('is-fb');
         }
       } catch (_) {}
-    }, 1800);
+    }, 1200);
   });
 }
 { const __rs = renderShop; renderShop = function () {
@@ -8586,7 +8589,7 @@ function gvKick(root) {
   } catch (_) {}
   return r;
 }; }
-document.addEventListener('touchstart', () => { const box = $('shop') && !$('shop').classList.contains('hidden') ? $('shop') : $('modalCard'); box?.querySelectorAll('video[data-gv]').forEach(v => { if (v.paused) v.play().catch(() => {}); }); }, { passive: true });
+document.addEventListener('touchstart', () => { if (document.hidden || !$('qz')?.classList.contains('hidden')) return; const box = $('shop') && !$('shop').classList.contains('hidden') ? $('shop') : ($('modal') && !$('modal').classList.contains('hidden') ? $('modalCard') : null); box?.querySelectorAll('video[data-gv]').forEach(v => { if (v.paused) v.play().catch(() => {}); }); }, { passive: true });
 window.__pcModReady = true;
 onAuthStateChanged(auth, async (u) => {
   try { await boot(u); }
@@ -9600,7 +9603,7 @@ $('nav').onclick = e => {
 };
 $('btnFilter').onclick = () => { onlyUnread = !onlyUnread; toast(onlyUnread ? 'فقط خوانده‌نشده‌ها' : 'همه‌ی گفتگوها'); lastListHtml = ''; renderList(); };
 $('btnBell').onclick = () => setTopTab('reqs');
-$('chipCoin').onclick = () => $('btnShop').click();
+$('chipCoin').onclick = () => { if (typeof openWallet === 'function') openWallet(); else $('btnShop').click(); };
 $('meAv').onclick = () => showProfile(me.uid);
 /* لیدربورد */
 function boardModal(tab = 'pts') {
@@ -9887,7 +9890,7 @@ document.addEventListener('click', e => {
   }
 });
 function refreshHeadSub() {
-  if (!me || document.hidden || !$('app')?.classList.contains('chat')) return;
+  if (!me || document.hidden || !$('app')?.classList.contains('chat') || !$('qz')?.classList.contains('hidden')) return;
   try {
     const el = $('hSub'); if (!el) return;
     const i = info(room), ty = typers(room), txt = ty ? ty.replace('…', '') : i.sub;
@@ -10407,8 +10410,45 @@ $('msgs').addEventListener('scroll', () => $('toBottom').classList.toggle('hidde
 $('toBottom').onclick = () => { $('msgs').scrollTop = $('msgs').scrollHeight; };
 
 /* ---------- مودال‌ها ---------- */
-function openModal(html, cls = '') { document.querySelectorAll('body > .pf2-menu, body > .pf2-menu-backdrop').forEach(el => el.remove()); if (!/lbx-card|us-keep/.test(cls)) usBarOff(); $('modalCard').className = 'card ' + cls; $('modalCard').innerHTML = html; $('modal').classList.remove('hidden'); try { gvKick($('modalCard')); } catch (_) {} }
-function closeModal() { gifHook = null; usBarOff(); document.querySelectorAll('body > .pf2-menu, body > .pf2-menu-backdrop').forEach(el => el.remove()); $('modal').classList.add('hidden'); }
+function __killMedia(root) {
+  if (!root) return;
+  try {
+    root.querySelectorAll('video').forEach(v => {
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
+    });
+    if (typeof __stkAnims !== 'undefined') {
+      for (const [el, anim] of [...__stkAnims.entries()]) {
+        if (!el || !el.isConnected || root.contains(el)) {
+          try { anim.destroy(); } catch (_) {}
+          __stkAnims.delete(el);
+        }
+      }
+    }
+  } catch (_) {}
+}
+function __pauseBgAnims(pause) {
+  try {
+    document.body.classList.toggle('game-on', !!pause);
+    if (pause) {
+      ['#modalCard', '#shop', '#pt', '#msgs'].forEach(sel => {
+        const box = document.querySelector(sel);
+        if (box) box.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (_) {} });
+      });
+      if (typeof __stkAnims !== 'undefined') {
+        for (const [el, anim] of [...__stkAnims.entries()]) {
+          if (!el || !el.isConnected) { try { anim.destroy(); } catch (_) {} __stkAnims.delete(el); }
+          else if (!el.closest('#qz')) { try { anim.pause(); } catch (_) {} }
+        }
+      }
+    } else if (typeof __stkAnims !== 'undefined') {
+      for (const [el, anim] of [...__stkAnims.entries()]) {
+        if (el && el.isConnected && !el.closest('.hidden')) { try { anim.play(); } catch (_) {} }
+      }
+    }
+  } catch (_) {}
+}
+function openModal(html, cls = '') { document.querySelectorAll('body > .pf2-menu, body > .pf2-menu-backdrop').forEach(el => el.remove()); if (!/lbx-card|us-keep/.test(cls)) usBarOff(); __killMedia($('modalCard')); $('modalCard').className = 'card ' + cls; $('modalCard').innerHTML = html; $('modal').classList.remove('hidden'); try { gvKick($('modalCard')); } catch (_) {} }
+function closeModal() { gifHook = null; usBarOff(); document.querySelectorAll('body > .pf2-menu, body > .pf2-menu-backdrop').forEach(el => el.remove()); const mc = $('modalCard'); $('modal').classList.add('hidden'); __killMedia(mc); if (mc) mc.innerHTML = ''; }
 $('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
 
 /* پروفایل */
@@ -10422,9 +10462,9 @@ const bdgName = b => BADGE_NAME[b.id] || BADGE_DEF_NAMES[BADGES.findIndex(x => x
 const BADGE_DEF_NAMES = ["تازه‌کار", "رتبه ۱", "رتبه ۲", "رتبه ۳", "رتبه ۴", "رتبه ۵", "رتبه ۶", "رتبه ۷", "رتبه ۸", "رتبه ۹", "پلاس‌یک", "تولدمبارک", "جشن‌شمع", "شمع‌دار", "تشویق‌گر", "هدیه‌دهنده", "رنگین‌کمان", "خوش‌شانس", "دل‌انگشتی", "جادوگر", "جام‌دار", "بستنی‌دوست", "دل‌بالون", "گل‌به‌دست", "جشن‌ساز", "ثروتمند", "مهمان‌ویژه", "پادشاه", "ستاره", "خرس‌مهربان"];
 const bdgDef = b => { const i = BADGES.findIndex(x => x.id === b.id); const p = (typeof prxPack === 'function') && prxPack('premium-tgs'); return p && i >= 0 && i < p.count ? { pack: p.id, id: String(i + 1).padStart(3, '0') } : null; };
 const bdgEm = (b, cls) => { const x = BADGE_EMO[b.id] || bdgDef(b); return (x && x.pack && x.id && typeof prxHtml === 'function') ? prxHtml(x.pack, x.id, cls || 'prx-badge') : b.e; };
-function bdgEmoSync() { try { document.querySelectorAll('.bdg-em,.pf-bdg,.pf-bdgs,.pf2-bdg-it,.pf2-mini-sh,#pfBdg,#pfBdgAll,.pf2-mini-row').forEach(el => prxSync(el)); } catch (_) {} }
+function bdgEmoSync() { try { if (document.hidden || !$('qz')?.classList.contains('hidden')) return; document.querySelectorAll('.bdg-em,.pf-bdg,.pf-bdgs,.pf2-bdg-it,.pf2-mini-sh,#pfBdg,#pfBdgAll,.pf2-mini-row').forEach(el => prxSync(el)); } catch (_) {} }
 let _bdgT = 0;
-new MutationObserver(ms => { if (_bdgT) return; if (!ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('.bdg-grid,.bdg,.pf-bdgs,.pf-bdg,.pf2-bdg-it,.pf2-mini-sh,#pfBdg,#pfBdgAll') || n.querySelector?.('.bdg-grid,.pf-bdgs,.pf-bdg,.pf2-bdg-it,.pf2-mini-sh,#pfBdg,#pfBdgAll'))))) return; _bdgT = setTimeout(() => { _bdgT = 0; bdgEmoSync(); }, 120); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(ms => { if (_bdgT || document.hidden || !$('qz')?.classList.contains('hidden')) return; if (!ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches?.('.bdg-grid,.bdg,.pf-bdgs,.pf-bdg,.pf2-bdg-it,.pf2-mini-sh,#pfBdg,#pfBdgAll') || n.querySelector?.('.bdg-grid,.pf-bdgs,.pf-bdg,.pf2-bdg-it,.pf2-mini-sh,#pfBdg,#pfBdgAll'))))) return; _bdgT = setTimeout(() => { _bdgT = 0; bdgEmoSync(); }, 180); }).observe(document.body, { childList: true, subtree: true });
 function openBadgeEmoEditor(selId, back) {
   if (!isAdmin()) return;
   const done = back || (() => closeModal());
@@ -11541,18 +11581,18 @@ function showProfile(uid, tab) {
 
   const cl = (u.charms || []).map(String).filter(c => /^\d+$/.test(c)).filter(c => ITEMS.find(i => String(i.id) === c)).slice(0, 10);
   const emL = (typeof prxRingList === 'function' ? prxRingList(u) : []).slice(0, Math.max(0, 10 - cl.length));
-  // Symmetrical Telegram-style airy arc flanking the centered avatar (left% / top% inside .pf2-tg-stage)
+  // Symmetrical Telegram-style airy arc flanking the centered avatar (clear of topbar buttons)
   const charmPos = [
-    { x: 18, y: 15, s: 1.00 },  // upper-left
-    { x: 82, y: 15, s: 1.00 },  // upper-right
-    { x: 26, y: 63, s: 1.04 },  // lower-inner-left
-    { x: 74, y: 63, s: 1.04 },  // lower-inner-right
-    { x: 7,  y: 44, s: 0.90 },  // mid-outer-left
-    { x: 93, y: 44, s: 0.90 },  // mid-outer-right
-    { x: 11, y: 81, s: 0.86 },  // bottom-outer-left
-    { x: 89, y: 81, s: 0.86 },  // bottom-outer-right
-    { x: 32, y: 4,  s: 0.84 },  // top-left
-    { x: 68, y: 4,  s: 0.84 }   // top-right
+    { x: 18, y: 20, s: 0.98 },  // upper-left
+    { x: 82, y: 20, s: 0.98 },  // upper-right
+    { x: 25, y: 65, s: 1.02 },  // lower-inner-left
+    { x: 75, y: 65, s: 1.02 },  // lower-inner-right
+    { x: 8,  y: 46, s: 0.90 },  // mid-outer-left
+    { x: 92, y: 46, s: 0.90 },  // mid-outer-right
+    { x: 12, y: 82, s: 0.86 },  // bottom-outer-left
+    { x: 88, y: 82, s: 0.86 },  // bottom-outer-right
+    { x: 31, y: 11, s: 0.82 },  // top-left
+    { x: 69, y: 11, s: 0.82 }   // top-right
   ];
   const charmsHtml = (cl.length + emL.length)
     ? cl.map((c, idx) => {
@@ -11628,10 +11668,10 @@ function showProfile(uid, tab) {
       </div>
       ${ownedCards.length
         ? `<div class="pf2-gifts-grid full">${ownedCards.map(renderGiftTile).join('')}</div>`
-        : `<p class="pf-empty" style="padding:18px 8px">${self ? 'هنوز کارتی نداری — از فروشگاه کارت بخر یا از دوستانت هدیه بگیر 🎁' : 'هنوز هدیه‌ای ثبت نشده است — اولین نفر باش و با پیام یادگاری هدیه بفرست 🎁'}</p>`}
+        : `<p class="pf-empty" style="padding:18px 8px">${self ? 'هنوز کارتی نداری — از منوی سه نقطه (••• ← فروشگاه) کارت بخر یا از دوستانت هدیه بگیر 🎁' : 'هنوز هدیه‌ای ثبت نشده است — اولین نفر باش و با پیام یادگاری هدیه بفرست 🎁'}</p>`}
       ${!self
         ? `<button type="button" class="pf2-gift-cta" id="pGiftTabBtn"><span>🎁</span><b>ارسال هدیه به ${esc(u.name || 'کاربر')}</b></button>`
-        : `<button type="button" class="pf2-gift-cta self" id="pfGoShopBtn"><span>🛍</span><b>رفتن به فروشگاه کارت‌ها و هدایا</b></button>`}
+        : `<p class="pf2-shop-hint">برای خرید کارت و هدیه‌ی جدید، دکمه‌ی <b>•••</b> بالا ← <b>🛍 فروشگاه</b> را بزن</p>`}
     </div>`;
 
   const anSt = anState(u), anGot = anSt.filter(x => x.done).length;
@@ -11662,8 +11702,15 @@ function showProfile(uid, tab) {
   const musicOn = !!(curAudio && !curAudio.paused && curAudioUid === u.uid);
   const musicSub = u.musicTitle ? esc(u.musicTitle) : 'هیچ موزیکی انتخاب نشده است';
 
+  const liteOn = document.documentElement.classList.contains('lite');
+  const moodVal = String(u.mood || '').trim();
   const menuHtml = self
-    ? `<button type="button" id="pEdit">✏️ ویرایش و شخصی‌سازی پروفایل</button>
+    ? `<button type="button" id="pShopMenu" class="pf2-menu-hi">🛍 فروشگاه</button>
+       <button type="button" id="pMoodMenu">🎭 ${moodVal ? 'تغییر وضعیت لحظه‌ای' : 'تنظیم وضعیت لحظه‌ای'}</button>
+       <button type="button" id="pShareMenu">🔗 کپی و اشتراک پروفایل</button>
+       <button type="button" id="pLiteMenu">⚡ حالت سبک و پرسرعت: ${liteOn ? 'روشن ✓' : 'خاموش'}</button>
+       <div class="pf2-menu-sep" aria-hidden="true"></div>
+       <button type="button" id="pEdit">✏️ ویرایش و شخصی‌سازی پروفایل</button>
        <button type="button" id="pTickMenu">✨ انتخاب تیک ایموجی متحرک</button>
        <button type="button" id="pBg">🖼 پشت‌زمینه از گالری</button>
        <button type="button" id="pLock">${u.profileLock ? '🔓 برداشتن قفل پروفایل' : '🔒 قفل پروفایل'}</button>
@@ -11671,6 +11718,7 @@ function showProfile(uid, tab) {
        <button type="button" id="pAllBdgMenu">🏅 مدیریت تمام نشان‌ها</button>
        <button type="button" id="pOutMenu" class="danger">🚪 خروج از حساب</button>`
     : `<button type="button" id="pDm">${dmLabel}</button>
+       <button type="button" id="pShareMenu">🔗 کپی و اشتراک پروفایل</button>
        <button type="button" id="pFollowMenu">➕ دنبال کردن</button>
        <button type="button" id="pLikeMenu">🤍 لایک پروفایل</button>
        <button type="button" id="pGift">🎁 فرستادن هدیه</button>
@@ -11736,6 +11784,7 @@ function showProfile(uid, tab) {
               ${profTick(u) || pf2VerifiedSeal()}
             </div>
             <div class="pf2-handle">${hid(u)}</div>
+            ${moodVal ? `<button type="button" class="pf2-mood-pill${self ? ' is-self' : ''}" id="pfMoodPill">${esc(moodVal)}</button>` : (self ? `<button type="button" class="pf2-mood-pill is-empty is-self" id="pfMoodPill">＋ افزودن وضعیت لحظه‌ای</button>` : '')}
             ${(() => { const bi = effectiveBanInfo(u); return bi ? `<div class="pf2-ban-note">🚫 ${u.deleted ? 'حساب حذف‌شده' : bi.why === 'dual' ? 'مسدود (ورود هم‌زمان)' : (bi.perm || !bi.until ? 'حساب مسدود دائمی' : 'مسدود موقت (' + esc(banRemainingText(bi.until)) + ')')}</div>` : (typeof isMuted === 'function' && isMuted(u)) ? `<div class="pf2-ban-note mute">🔇 ساکت تا ${esc(piTime(u.mutedUntil))}</div>` : ''; })()}
             <div class="pf2-tg-pills">
               <div class="pf2-vip-pill">${pf2SvgCrown('pf2-pill-cr')}<span>${esc(vipLabel)}</span></div>
@@ -11762,12 +11811,11 @@ function showProfile(uid, tab) {
         <button type="button" class="pf2-st" data-go-tab="gifts"><i class="st-i bl">🎁</i><b>${fa(ownedCards.length)}</b><small>هدایا</small></button>
       </section>
 
-      <div class="pf2-qacts${self ? ' pf2-qacts-5' : ''}">
+      <div class="pf2-qacts">
         ${self
           ? `<button type="button" class="pf2-qa pri" id="pfQEdit"><span>✏️</span><b>ویرایش</b></button>
              <button type="button" class="pf2-qa st" id="pfQStory"><span>📸</span><b>استوری</b></button>
              <button type="button" class="pf2-qa" id="pfQTick"><span>✨</span><b>تیک</b></button>
-             <button type="button" class="pf2-qa" id="pfQShop"><span>🛍</span><b>فروشگاه</b></button>
              <button type="button" class="pf2-qa" id="pfQMus"><span>🎵</span><b>موزیک</b></button>`
           : `<button type="button" class="pf2-qa pri" id="pfQDm"><span>💬</span><b>پیام</b></button>
              <button type="button" class="pf2-qa" id="pfQGift"><span>🎁</span><b>هدیه</b></button>
@@ -11939,7 +11987,7 @@ function showProfile(uid, tab) {
     $('pfMusicCard').onclick = e => { if (!e.target.closest('#pMus')) musicModal(); };
     $('pfAboutCard').onclick = editProfile;
     $('pfAddBtn').onclick = e => { e.stopPropagation(); editProfile(); };
-    $('pfGoShopBtn')?.addEventListener('click', () => { closeModal(); $('btnShop')?.click(); });
+    $('pfMoodPill')?.addEventListener('click', e => { e.stopPropagation(); openMoodPicker(() => showProfile(uid)); });
   } else {
     $('pfAddBtn').onclick = e => { e.stopPropagation(); photoViewer(uid); };
   }
@@ -11948,6 +11996,19 @@ function showProfile(uid, tab) {
   mc.querySelectorAll('[data-achall]').forEach(b => b.onclick = () => achAll(u));
   mc.querySelectorAll('[data-allbdg]').forEach(b => b.onclick = () => pf2OpenAllBadges(uid));
   mc.querySelectorAll('[data-leagues]').forEach(b => b.onclick = () => usersHub('leagues'));
+
+  const doShareProf = () => {
+    const hdl = u.handle ? '@' + u.handle : '';
+    const txt = `${u.name || 'کاربر پرو چت'}${hdl ? ' (' + hdl + ')' : ''}\nسطح ${fa(lv)} · لیگ ${L.n} · 🏆 ${fa(cupsOf(u))} جام · 🎁 ${fa(ownedCards.length)} هدیه${moodVal ? '\n' + moodVal : ''}`;
+    try {
+      if (navigator.share) { navigator.share({ title: u.name || 'پرو چت', text: txt }).catch(() => {}); return; }
+    } catch (_) {}
+    try {
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => toast('✅ مشخصات پروفایل کپی شد')).catch(() => toast(hdl || txt));
+      else toast(hdl || txt);
+    } catch (_) { toast(hdl || u.name || 'کپی شد'); }
+  };
+  if (mq('pShareMenu')) mq('pShareMenu').onclick = doShareProf;
 
   if (self) {
     $('pfBdg')?.addEventListener('click', e => {
@@ -11959,8 +12020,16 @@ function showProfile(uid, tab) {
     $('pfQEdit')?.addEventListener('click', editProfile);
     $('pfQStory')?.addEventListener('click', () => { closeModal(); openStoryTargetChooser(); });
     $('pfQTick')?.addEventListener('click', () => openUserTickPicker(() => showProfile(uid)));
-    $('pfQShop')?.addEventListener('click', () => { closeModal(); $('btnShop')?.click(); });
     $('pfQMus')?.addEventListener('click', musicModal);
+    if (mq('pShopMenu')) mq('pShopMenu').onclick = () => { closeModal(); $('btnShop')?.click(); };
+    if (mq('pMoodMenu')) mq('pMoodMenu').onclick = () => openMoodPicker(() => showProfile(uid));
+    if (mq('pLiteMenu')) mq('pLiteMenu').onclick = () => {
+      const next = !document.documentElement.classList.contains('lite');
+      document.documentElement.classList.toggle('lite', next);
+      try { localStorage.setItem('pc_perf_lite', next ? '1' : '0'); } catch (_) {}
+      toast(next ? '⚡ حالت سبک و پرسرعت فعال شد' : '✨ حالت گرافیک کامل فعال شد');
+      showProfile(uid);
+    };
     mq('pEdit').onclick = editProfile;
     if (mq('pTickMenu')) mq('pTickMenu').onclick = () => openUserTickPicker(() => showProfile(uid));
     mq('pBg').onclick = pickBgFromGallery;
@@ -15677,20 +15746,21 @@ function fxHtml(k) {
   if (!k || k === 'none' || !FX[k]) return '';
   if (k === 'volcano') {
     let sp = '';
-    for (let i = 0; i < 16; i++) sp += `<i style="--dx:${((i % 7) - 3) * 24 + ((i * 13) % 17) - 8}px;--h:${64 + (i * 29) % 78}px;--d:${(1.7 + (i % 5) * .35).toFixed(2)}s;animation-delay:-${((i * .37) % 3).toFixed(2)}s"></i>`;
-    return `<div class="fx fx-volcano"><b class="mtn"></b><b class="lava"></b>${sp}<b class="smoke"></b><b class="smoke" style="animation-delay:-2.5s"></b></div>`;
+    for (let i = 0; i < 10; i++) sp += `<i style="--dx:${((i % 7) - 3) * 24 + ((i * 13) % 17) - 8}px;--h:${64 + (i * 29) % 78}px;--d:${(1.7 + (i % 5) * .35).toFixed(2)}s;animation-delay:-${((i * .37) % 3).toFixed(2)}s"></i>`;
+    return `<div class="fx fx-volcano"><b class="mtn"></b><b class="lava"></b>${sp}<b class="smoke"></b></div>`;
   }
   if (k === 'galaxy') {
-    const orbs = [[170, '-16deg', 5.2, '#7cc4ff'], [120, '12deg', 3.6, '#ff9ecb'], [215, '-4deg', 7.4, '#ffd27a']].map(([w, r, t, c], i) =>
+    const orbs = [[170, '-16deg', 5.2, '#7cc4ff'], [120, '12deg', 3.6, '#ff9ecb'], [215, '-4deg', 7.4, '#ffd27a']].map(([w, r, t, c]) =>
       `<b class="orb" style="--w:${w}px;--r:${r};--t2:${t}s"><u><em><i style="--pc:${c}"></i></em></u></b>`).join('');
-    let st = ''; for (let i = 0; i < 26; i++) st += `<s style="left:${(i * 37 + 9) % 100}%;top:${(i * 53 + 5) % 100}%;animation-delay:-${((i * 7) % 24) / 10}s;animation-duration:${(2 + (i % 5) * .6).toFixed(1)}s"></s>`;
+    let st = ''; for (let i = 0; i < 14; i++) st += `<s style="left:${(i * 37 + 9) % 100}%;top:${(i * 53 + 5) % 100}%;animation-delay:-${((i * 7) % 24) / 10}s;animation-duration:${(2 + (i % 5) * .6).toFixed(1)}s"></s>`;
     return `<div class="fx fx-galaxy">${st}<b class="core"></b>${orbs}</div>`;
   }
-  const n = { rain: 58, storm: 58, snow: 42, stars: 28, embers: 26, hearts: 22, confetti: 30, bubbles: 24, leaves: 20, sparkle: 26, meteor: 14, neonfx: 18, sakurafx: 22, aurorafx: 32, meteorfx: 18, stardust: 36, firefly: 20 }[k] || 0;
+  const nRaw = { rain: 22, storm: 20, snow: 18, stars: 16, embers: 14, hearts: 12, confetti: 16, bubbles: 14, leaves: 12, sparkle: 14, meteor: 8, neonfx: 12, sakurafx: 14, aurorafx: 14, meteorfx: 10, stardust: 16, firefly: 12 }[k] || 0;
+  const n = document.documentElement.classList.contains('lite') ? Math.ceil(nRaw * 0.6) : nRaw;
   let p = '';
   for (let i = 0; i < n; i++) {
     const l = (i * 37 + 11) % 100, dl = ((i * 7) % 30) / 10;
-    if (k === 'rain' || k === 'storm') p += `<i style="left:${l}%;animation-duration:${(.55 + (i % 5) * .12).toFixed(2)}s;animation-delay:-${(dl / 3).toFixed(2)}s"></i>`;
+    if (k === 'rain' || k === 'storm') p += `<i style="left:${l}%;animation-duration:${(.6 + (i % 5) * .12).toFixed(2)}s;animation-delay:-${(dl / 3).toFixed(2)}s"></i>`;
     else if (k === 'snow') p += `<i style="left:${l}%;animation-duration:${(4 + (i % 6) * .9).toFixed(1)}s;animation-delay:-${(dl * 1.6).toFixed(1)}s"></i>`;
     else if (k === 'stars' || k === 'sparkle' || k === 'neonfx') p += `<i style="left:${l}%;top:${(i * 53 + 7) % 100}%;animation-duration:${(2 + (i % 5) * .6).toFixed(1)}s;animation-delay:-${dl.toFixed(1)}s"></i>`;
     else if (k === 'hearts') p += `<i style="left:${l}%;animation-duration:${(3.2 + (i % 5) * .5).toFixed(1)}s;animation-delay:-${(dl * 1.2).toFixed(1)}s">💗</i>`;
@@ -15705,7 +15775,7 @@ function fxHtml(k) {
   /* برف/باران پایین پروفایل جمع می‌شود و بعد می‌ترکد */
   let pile = '';
   if (k === 'snow' || k === 'rain' || k === 'storm') {
-    let pp = ''; for (let i = 0; i < 14; i++) { const a = Math.PI * (.08 + .84 * i / 13), d = 70 + (i * 23) % 80; pp += `<s style="--dx:${(Math.cos(a) * d * (i % 2 ? 1 : -1)).toFixed(0)}px;--dy:${(-Math.sin(a) * d - 14).toFixed(0)}px;animation-delay:${(i % 3) * .03}s"></s>`; }
+    let pp = ''; for (let i = 0; i < 8; i++) { const a = Math.PI * (.08 + .84 * i / 7), d = 64 + (i * 23) % 70; pp += `<s style="--dx:${(Math.cos(a) * d * (i % 2 ? 1 : -1)).toFixed(0)}px;--dy:${(-Math.sin(a) * d - 12).toFixed(0)}px;animation-delay:${(i % 3) * .04}s"></s>`; }
     pile = `<b class="pile"></b><b class="pop">${pp}</b>`;
   }
   return `<div class="fx fx-${k}">${p}${bolt}${pile}</div>`;
@@ -16669,7 +16739,7 @@ function botStart() {
 }
 function botStop() { botUnsub?.(); botUnsub = null; clearInterval(botTimer); botTimer = null; botKnown = null; }
 function botTick() {
-  if (!isAdmin() || !botCfg.on) return;
+  if (!isAdmin() || !botCfg.on || document.hidden || !$('qz')?.classList.contains('hidden')) return;
   const ids = Object.keys(users);
   if (!botKnown) { botKnown = new Set(ids); return; }
   ids.forEach(id => {
@@ -17850,6 +17920,7 @@ function showMemPromo() {
 (function(){
   function rmPlace(){
     try{
+      if(document.hidden || !document.getElementById('qz')?.classList.contains('hidden')) return;
       const app=document.getElementById('app');
       if(!app||!app.classList.contains('chat')) return;
       const b=document.getElementById('rmBar');
@@ -18692,6 +18763,7 @@ async function prxPlay(el, packId, num) {
 let __prxIO=null;
 function prxSync(root) {
   try {
+    if (document.hidden || (!$('qz')?.classList.contains('hidden') && (!root || !root.closest?.('#qz')))) return;
     const box = root||document;
     [...box.querySelectorAll('[data-prx-pack][data-prx-id]')].forEach(el => {
       if (el.hasAttribute('data-prx-static')) return;
@@ -19397,7 +19469,7 @@ function listenStories() {
   }, () => {});
   setTimeout(renderStoryBar, 2500);
 }
-setInterval(() => { if (me) { renderStoryBar(); storySweep(); } }, 20000);
+setInterval(() => { if (me && !document.hidden && $('qz')?.classList.contains('hidden')) { renderStoryBar(); storySweep(); } }, 25000);
 function renderStoryBar() {
   const el = $('storyBar'); if (!el || !me) return;
   const list = allActiveStories();
@@ -20726,19 +20798,20 @@ function dgRedrawView() {
 }
 function dgSizeCanvas(cv) {
   const r = cv.getBoundingClientRect();
+  const maxDpr = document.documentElement.classList.contains('lite') ? 1.5 : 2;
   if (r.width < 10) {
     cv.width = 360; cv.height = 360;
     requestAnimationFrame(() => {
       if (!document.body.contains(cv)) return;
       const r2 = cv.getBoundingClientRect();
       if (r2.width >= 10) {
-        const px2 = Math.max(260, Math.round(r2.width * Math.min(window.devicePixelRatio || 1, 2)));
+        const px2 = Math.max(260, Math.round(r2.width * Math.min(window.devicePixelRatio || 1, maxDpr)));
         if (cv.width !== px2) { cv.width = px2; cv.height = px2; if (dgDrawer) dgRedrawSelf(); else dgRedrawView(); }
       }
     });
     return;
   }
-  const px = Math.max(260, Math.round(r.width * Math.min(window.devicePixelRatio || 1, 2)));
+  const px = Math.max(260, Math.round(r.width * Math.min(window.devicePixelRatio || 1, maxDpr)));
   if (cv.width !== px) { cv.width = px; cv.height = px; }
 }
 let dgRzT = null;
@@ -20788,7 +20861,7 @@ function dgStopSub() {
   clearInterval(dgFinT); dgFinT = null; dgFinDone = ''; dgSawPlay = ''; dgOffInit = false; dgLobbyKey = ''; dgEndKey = ''; dgStrokeLast = 0; dgViewSt = { last: null }; dgViewOps = [];
   try { $('qz')?.classList.remove('qz-arena', 'qz-lb'); } catch (_) {}
 }
-function dgStop() { dgStopSub(); try { spStop(); } catch (e) { /* بی‌صدا */ } $('qz')?.classList.add('hidden'); dgView = 'hub'; qzSyncMode(); }
+function dgStop() { dgStopSub(); try { spStop(); } catch (e) { /* بی‌صدا */ } $('qz')?.classList.add('hidden'); dgView = 'hub'; qzSyncMode(); __pauseBgAnims(false); }
 let _dgJoinSeq = 0, _dgJoining = false;
 function dgShowConnecting(label, onCancel) {
   const q = $('qz'), qb = $('qzBody');
@@ -20805,11 +20878,11 @@ function dgShowConnecting(label, onCancel) {
 function dgOpen(id, duel, dx) {
   _dgJoining = false;
   dgStopSub(); dgDuel = !!duel; dgDx = !!dx; dgId = id; dgView = 'game'; dgOff = 0; dgOffInit = false;
-  $('qz').classList.remove('hidden'); qzSyncMode(); $('qzBody').onclick = null;
+  $('qz').classList.remove('hidden'); __pauseBgAnims(true); qzSyncMode(); $('qzBody').onclick = null;
   $('qzBody').innerHTML = `<div class="dg-load"><div class="dg-spin" aria-hidden="true"></div><p style="margin:0;font-weight:700">⚡ در حال ورود سریع به اتاق…</p><button type="button" class="btn ghost" id="dgCancelLoad" style="width:auto;padding:9px 22px">انصراف و بازگشت</button></div>`;
   $('dgCancelLoad')?.addEventListener('click', () => dgLeave());
-  dgPollT = setInterval(() => dgPoll(), 850);
-  dgUiT = setInterval(() => { if (!document.hidden) dgFrame(); }, 120);
+  dgPollT = setInterval(() => { if (!document.hidden) dgPoll(); }, 1350);
+  dgUiT = setInterval(() => { if (!document.hidden) dgFrame(); }, 160);
   dgPoll();
   setTimeout(() => { if (dgId === id && !dgS) dgPoll(); }, 380);
   setTimeout(() => {
@@ -20949,7 +21022,7 @@ async function dgFindMine() {
 
 /* ---- صفحه‌ها ---- */
 function dgHub() {
-  dgStopSub(); dgView = 'hub'; qzSyncMode();
+  dgStopSub(); dgView = 'hub'; __pauseBgAnims(true); qzSyncMode();
   $('qzTitle').innerHTML = ICO('games','🎮') + ' بازی‌ها'; $('qzCoins').innerHTML = coinTxt(coinsOf(me));
   const L = leagueOf(me);
   const modes = [
@@ -22069,8 +22142,12 @@ function dgFrame() {
       if (left <= 1200 && rt - dgEndKickAt > 650) { dgEndKickAt = rt; dgKick(); }
     }
   } else { f = 0; txt = ''; }
-  bar.style.transform = `scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})`; bar.classList.toggle('low', R.phase === 'play' && f < .3);
-  bar.parentElement?.classList.toggle('low-tm', R.phase === 'play' && f < .3 && f > 0);
+  const tf = `scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})`;
+  if (bar.dataset.tf !== tf) { bar.dataset.tf = tf; bar.style.transform = tf; }
+  const isLow = R.phase === 'play' && f < .3;
+  if (bar.classList.contains('low') !== isLow) bar.classList.toggle('low', isLow);
+  const isLowTm = isLow && f > 0;
+  if (bar.parentElement && bar.parentElement.classList.contains('low-tm') !== isLowTm) bar.parentElement.classList.toggle('low-tm', isLowTm);
   if (tt.textContent !== txt) tt.textContent = txt;
   if (R.phase === 'reveal' || dgResPhase !== R.phase) {
     dgResPhase = R.phase;
@@ -22491,12 +22568,12 @@ function spStop() {
 }
 function spOpen(id) {
   spStop(); spId = id; dgView = 'sp';
-  $('qz').classList.remove('hidden'); $('qzBody').onclick = null; $('qzTitle').textContent = '🕵️ نقاش مخفی'; $('qzCoins').innerHTML = coinTxt(coinsOf(me));
+  $('qz').classList.remove('hidden'); __pauseBgAnims(true); $('qzBody').onclick = null; $('qzTitle').textContent = '🕵️ نقاش مخفی'; $('qzCoins').innerHTML = coinTxt(coinsOf(me));
   $('qzBody').innerHTML = '<p class="empty" style="padding:40px">در حال ورود…</p>';
   spBc = supa.channel('sp-' + id, { config: { broadcast: { self: false, ack: false } } })
     .on('broadcast', { event: 'k' }, () => spPullSoon()).on('broadcast', { event: 't' }, () => spKickSoon()).subscribe();
-  spPollT = setInterval(() => spPoll(), 1000);
-  spUiT = setInterval(() => { if (!document.hidden && spS) spTimers(spS); }, 100);
+  spPollT = setInterval(() => { if (!document.hidden) spPoll(); }, 1350);
+  spUiT = setInterval(() => { if (!document.hidden && spS) spTimers(spS); }, 150);
   spPoll();
 }
 async function spPoll() {
@@ -25075,7 +25152,6 @@ function hmDrawerHtml() {
   const rows = [
     it('me', ICO('users', '👤'), 'پروفایل من'),
     it('wallet', ICO('wallet', '👛'), 'کیف پول من'),
-    it('shop', ICO('shop', '🏬'), 'فروشگاه'),
     it('craft', ICO('craft', '✨'), 'ساخت گیفت'),
     it('tops', ICO('users', '👥'), 'کاربران'),
     it('clans', ICO('clan', '🏰'), 'اتحادها'),
@@ -29801,10 +29877,10 @@ function paintWallet() {
           <b>دریافت هدیه روزانه</b>
           <small>${spinFree ? '+۳ تا ۳۰ 💎 آماده!' : 'ثبت‌شده امروز ✅'}</small>
         </button>
-        <button type="button" class="wl-act shop" data-wa="shop">
-          <span class="wl-act-ic">${ICO('shop','🛍️')}</span>
-          <b>فروشگاه</b>
-          <small>خرید گیفت با ⭐</small>
+        <button type="button" class="wl-act mood" data-wa="mood">
+          <span class="wl-act-ic">🎭</span>
+          <b>وضعیت لحظه‌ای</b>
+          <small>${me.mood ? esc(me.mood) : 'انتخاب حال‌وهوا'}</small>
         </button>
         <button type="button" class="wl-act send" data-wa="send">
           <span class="wl-act-ic">${ICO('send','✈️')}</span>
@@ -29886,10 +29962,51 @@ function paintWallet() {
   el.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => {
     const a = b.dataset.wa;
     if (a === 'daily') openDailyWheel();
-    else if (a === 'shop') { closeWallet(true); $('btnShop')?.click(); }
+    else if (a === 'mood') { closeWallet(true); openMoodPicker(); }
     else if (a === 'send') openWalletTransferModal();
     else if (a === 'hist') openWalletHistoryModal();
   });
+}
+function openMoodPicker(onDone) {
+  if (!me) return;
+  const presets = [
+    '🎮 آماده‌ی بازی',
+    '🎵 در حال گوش دادن',
+    '🔥 آنلاین و پرانرژی',
+    '🎨 مشغول نقاشی',
+    '☕ استراحت',
+    '🌙 ساکت / مطالعه'
+  ];
+  const cur = String(me.mood || '').trim();
+  openModal(`
+    <div class="mood-sheet">
+      <h3>🎭 وضعیت لحظه‌ای</h3>
+      <p class="mood-sub">حال‌وهوای الانت را انتخاب کن یا بنویس تا روی پروفایلت نمایش داده شود.</p>
+      <div class="mood-grid">
+        ${presets.map(p => `<button type="button" class="mood-opt${cur === p ? ' on' : ''}" data-mp="${esc(p)}">${esc(p)}</button>`).join('')}
+      </div>
+      <input type="text" id="moodInp" class="mood-inp" maxlength="24" value="${esc(cur)}" placeholder="یا وضعیت دلخواه (حداکثر ۲۴ کاراکتر)…">
+      <div class="mood-acts">
+        <button type="button" class="btn" id="moodSave">ذخیره وضعیت</button>
+        ${cur ? '<button type="button" class="btn ghost" id="moodClear">حذف</button>' : ''}
+        <button type="button" class="btn ghost" id="moodClose">انصراف</button>
+      </div>
+    </div>
+  `, 'mood-card');
+  const saveMood = async (val) => {
+    const clean = String(val || '').trim().slice(0, 24);
+    me.mood = clean;
+    if (users[me.uid]) users[me.uid].mood = clean;
+    try { await updateDoc(doc(db, 'users', me.uid), { mood: clean }); } catch (_) {}
+    toast(clean ? '✅ وضعیت لحظه‌ای ثبت شد' : 'وضعیت لحظه‌ای پاک شد');
+    if (onDone) onDone(); else closeModal();
+  };
+  document.querySelectorAll('#modalCard [data-mp]').forEach(b => {
+    b.onclick = () => saveMood(b.dataset.mp);
+  });
+  $('moodSave')?.addEventListener('click', () => saveMood($('moodInp')?.value || ''));
+  $('moodClear')?.addEventListener('click', () => saveMood(''));
+  $('moodClose')?.addEventListener('click', () => { if (onDone) onDone(); else closeModal(); });
 }
 function openWallet(focusSection = '') {
   if (!me) return;
@@ -35302,6 +35419,110 @@ html body .tgs.tgs-tg-mode .tgs-sh.tgs-tg-sh::before{display:none!important;cont
   margin-top:4px;min-height:44px;border-radius:14px;border:1px solid rgba(148,163,184,.22);
   background:transparent;color:inherit;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer;
 }
+/* ===== Zero-Jank Performance & Crisp Orb Polish ===== */
+.pf2-tg-stage{
+  height:162px!important;padding-top:8px!important;margin-top:2px!important;
+  contain:layout style;
+}
+.pf2-stats,.pf2-qacts,.msg{contain:layout style}
+.pf2-charm.tg-orb{
+  animation:tgOrbBob 4.2s ease-in-out infinite!important;
+  will-change:transform;
+  transition:transform .14s ease!important;
+}
+.pf2-charm.tg-orb::before{
+  filter:none!important;
+  inset:-5px!important;
+  opacity:.65!important;
+  background:radial-gradient(circle,color-mix(in srgb,var(--cg,#7dd3fc) 26%,transparent) 0%,color-mix(in srgb,var(--cgb,var(--cg,#7dd3fc)) 10%,transparent) 48%,transparent 72%)!important;
+}
+.pf2-charm.tg-orb img,.pf2-charm.tg-orb video,.pf2-charm.tg-orb .prx-tgs,.pf2-charm.tg-orb .prx-ring-tgs,.pf2-charm.tg-orb .tg-ch-em,.pf2-charm.tg-orb .gm-fb-em{
+  filter:none!important;
+}
+.pf2-charm.tg-orb .gm-wrap{position:relative!important}
+.pf2-charm.tg-orb .gm-wrap.is-fb .gm-fb-em{
+  opacity:1!important;display:grid!important;place-items:center!important;
+  transform:scale(1)!important;position:relative!important;z-index:2!important;
+}
+.pf2-charm.tg-orb .gm-wrap.is-fb .gm-ph{display:none!important}
+.pf2-charm.tg-orb .tg-sp{
+  clip-path:none!important;
+  background-color:transparent!important;
+  background-repeat:no-repeat!important;
+  background-position:center!important;
+  background-size:contain!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' fill-opacity='.92' d='M12 0l2.8 9.2L24 12l-9.2 2.8L12 24l-2.8-9.2L0 12l9.2-2.8z'/%3E%3C/svg%3E")!important;
+  will-change:transform,opacity;
+  animation:tgStarTwk 3s ease-in-out infinite!important;
+}
+[data-theme="light"] .pf2-charm.tg-orb .tg-sp{
+  background-color:transparent!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230284c7' fill-opacity='.75' d='M12 0l2.8 9.2L24 12l-9.2 2.8L12 24l-2.8-9.2L0 12l9.2-2.8z'/%3E%3C/svg%3E")!important;
+}
+.pf2-charm.tg-orb .tg-sp.s3{display:none!important}
+html.lite .pf2-charm.tg-orb{animation:none!important;will-change:auto}
+html.lite .pf2-charm.tg-orb::before{display:block!important;filter:none!important;opacity:.55!important}
+html.lite .pf2-charm.tg-orb .tg-sp{display:none!important}
+body.game-on #app *,
+body.game-on #app *::before,
+body.game-on #app *::after,
+body.game-on #modal *,
+body.game-on #shop *,
+body.game-on #pt *,
+body.game-on .fx *,
+body.game-on .frame::before,
+body.game-on .frame::after{
+  animation-play-state:paused!important;
+}
+body.game-on #qz .dgx-board canvas,
+#qz .dgx-board canvas{
+  transform:translateZ(0);
+}
+/* ===== Single-Place Shop Menu, Live Mood & Fast Toggle ===== */
+.pf2-menu-hi{
+  background:linear-gradient(135deg,rgba(56,189,248,.18),rgba(168,85,247,.18))!important;
+  color:#bae6fd!important;font-weight:900!important;
+}
+[data-theme="light"] .pf2-menu-hi{color:#0369a1!important}
+.pf2-menu-sep{height:1px;margin:4px 8px;background:rgba(148,163,184,.2)}
+.pf2-shop-hint{
+  margin:10px 4px 2px;text-align:center;font-size:.76rem;color:#94a3b8;line-height:1.6;
+}
+[data-theme="light"] .pf2-shop-hint{color:#64748b}
+.pf2-mood-pill{
+  margin-top:2px;padding:4px 12px;border-radius:999px;
+  border:1px solid rgba(148,163,184,.28);
+  background:rgba(255,255,255,.08);
+  color:inherit;font:inherit;font-size:.74rem;font-weight:800;
+  display:inline-flex;align-items:center;gap:5px;max-width:92%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pf2-mood-pill.is-self{cursor:pointer}
+.pf2-mood-pill.is-empty{opacity:.68;font-weight:700;border-style:dashed}
+[data-theme="light"] .pf2-mood-pill{background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.16)}
+.wl-act.mood{
+  background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(56,189,248,.14))!important;
+  border-color:rgba(168,85,247,.32)!important;
+}
+.mood-sheet{display:flex;flex-direction:column;gap:10px;padding:4px 0}
+.mood-sheet h3{margin:0;font-size:1.05rem;text-align:center}
+.mood-sub{margin:0;font-size:.78rem;color:#94a3b8;text-align:center;line-height:1.6}
+.mood-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mood-opt{
+  min-height:42px;padding:8px 10px;border-radius:12px;
+  border:1px solid rgba(148,163,184,.25);background:rgba(255,255,255,.05);
+  color:inherit;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;
+}
+.mood-opt.on{border-color:#38bdf8;background:rgba(56,189,248,.2)}
+[data-theme="light"] .mood-opt{background:#f8fafc;border-color:#e2e8f0}
+.mood-inp{
+  width:100%;box-sizing:border-box;min-height:42px;padding:8px 12px;border-radius:12px;
+  border:1px solid rgba(148,163,184,.3);background:rgba(15,23,42,.35);
+  color:inherit;font:inherit;font-size:.85rem;
+}
+[data-theme="light"] .mood-inp{background:#fff;border-color:#cbd5e1}
+.mood-acts{display:flex;gap:8px;margin-top:2px}
+.mood-acts .btn{flex:1}
 </style>
 </body>
 </html>
