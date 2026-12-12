@@ -1,9 +1,4 @@
 {
-"version": "1.98.10",
-"build": "android-prochat",
-"versionCode": 1,
-"date": "2026-11-09",
-"notes": "نسخه اندروید Pro Chat با قابلیت بروزرسانی",
-"downloadUrl": "https://github.com/mhmdzymy658-crypto/prochat-test1/releases/latest/download/ProChat.apk",
-"forceUpdate": false
+  "version": "1.99.25",
+  "notes": "حذف دکمه‌ی دانلود فایل از بالای صفحه • بهبود پایداری و سرعت"
 }

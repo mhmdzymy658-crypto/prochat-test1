@@ -4306,10 +4306,6 @@ html body #splash.hidden{display:none!important}
   <span class="ab-fl" style="left:6%;top:30%;animation-delay:-3.2s">🎨</span><span class="ab-fl" style="right:6%;bottom:30%;animation-delay:-.8s">🏆</span><span class="ab-fl" style="right:30%;bottom:3%;animation-delay:-2s">✏️</span>
   <span class="ab-cat">🐱</span>
 </div>
-  <button type="button" class="pc-auth-dl" id="authTopDlBtn" data-testid="auth_download_html_button" aria-label="دانلود کل فایل کامل HTML">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-    <span>دانلود کل فایل HTML</span>
-  </button>
   <div class="auth-card" id="authCard">
     <div class="auth-crown"><i class="pc-ico-ph" data-ico="crown" data-alt="👑">👑</i></div>
     <div class="logo gold-text">پرو چت</div>
@@ -4329,15 +4325,6 @@ html body #splash.hidden{display:none!important}
 <!-- برنامه -->
 <div id="app" class="hidden">
   <aside id="side">
-    <div class="pc-top-dlbar" id="pcTopDlStrip">
-      <button type="button" class="pc-top-dlbtn" id="pcTopDlBtn" data-testid="top_download_html_button" aria-label="دانلود کل فایل کامل HTML برنامه">
-        <span class="pc-dl-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        </span>
-        <span class="pc-dl-txt"><b>دانلود کل فایل HTML</b><small>همه کدها، عکس‌ها و آیکون‌ها در یک فایل کامل</small></span>
-        <span class="pc-dl-badge" id="pcTopDlBadge">HTML کامل ⬇</span>
-      </button>
-    </div>
     <div class="topbar">
       <div class="tb-l">
         <button class="chip bell" id="btnBell" aria-label="درخواست‌ها"><i class="pc-ico-ph" data-ico="bell" data-alt="🔔">🔔</i><span class="nb hidden" id="bellN"></span></button>
@@ -19352,7 +19339,7 @@ if (__rShop && !__rShop.__stkShop) {
   renderShop.__stkShop = true;
 } }
 
-const CURRENT_VERSION = "1.99.22";
+const CURRENT_VERSION = "1.99.25";
 function showUpdateBanner(data) {
   if (document.getElementById('updBanner')) return;
   try { if (localStorage.getItem('pc_upd_seen') === data.version) return; } catch {}
@@ -30167,15 +30154,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && walletOpen
     nav.addEventListener('pointerdown', trigger, { passive: true });
     nav.addEventListener('click', trigger, true);
   }
-  ['pcTopDlBtn', 'authTopDlBtn'].forEach(id => {
-    const b = document.getElementById(id);
-    if (b && !b._pcDlBound) {
-      b._pcDlBound = true;
-      b.addEventListener('click', () => {
-        if (typeof window.downloadFullHtmlBackup === 'function') window.downloadFullHtmlBackup(b);
-      });
-    }
-  });
 })();
 
 </script>
@@ -34383,63 +34361,6 @@ html.lite .dg-mcard{box-shadow:0 4px 12px rgba(0,0,0,.22)!important}
 .vc-m-unkick{padding:6px 10px;border-radius:10px;background:#059669;color:#fff;font-size:.74rem;font-weight:800;border:none;cursor:pointer}
 .vc-m-you{font-size:.72rem;color:var(--mut);font-weight:800;padding:0 6px}
 .vc-m-empty{color:var(--mut);font-size:.8rem;margin:6px 0}
-
-/* ===== Top-of-Screen Full HTML Download Bar ("بالا بالا") ===== */
-.pc-auth-dl{
-  position:fixed;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:12px;z-index:65;
-  display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
-  font-size:.76rem;font-weight:900;color:#ecfeff;cursor:pointer;
-  background:linear-gradient(135deg,rgba(14,165,233,.92),rgba(99,102,241,.92)) padding-box,
-    linear-gradient(135deg,rgba(186,230,253,.8),rgba(253,224,71,.7)) border-box;
-  border:1.3px solid transparent;
-  box-shadow:0 8px 24px rgba(14,165,233,.38),inset 0 1px 0 rgba(255,255,255,.45);
-  transition:transform .16s ease,box-shadow .2s ease;
-}
-.pc-auth-dl:active{transform:scale(.95)}
-.pc-top-dlbar{
-  flex:none;position:relative;z-index:12;
-  padding:calc(6px + env(safe-area-inset-top,0px)) 10px 4px;
-}
-.pc-top-dlbtn{
-  width:100%;display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:16px;
-  text-align:start;cursor:pointer;color:#f0f9ff;position:relative;overflow:hidden;
-  background:
-    linear-gradient(135deg,rgba(14,32,74,.92),rgba(22,19,58,.94)) padding-box,
-    linear-gradient(120deg,rgba(56,189,248,.65),rgba(192,132,252,.52) 52%,rgba(251,191,36,.6)) border-box;
-  border:1.3px solid transparent;
-  box-shadow:0 8px 22px -8px rgba(14,165,233,.46),inset 0 1px 0 rgba(255,255,255,.22);
-  transition:transform .16s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
-}
-.pc-top-dlbtn::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 25%,rgba(125,211,252,.16) 48%,rgba(253,224,71,.12) 56%,transparent 78%);
-}
-.pc-top-dlbtn:active{transform:scale(.98)}
-.pc-top-dlbtn.is-dl-busy{opacity:.85;transform:scale(.985)}
-.pc-dl-ico{
-  width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;position:relative;z-index:2;
-  background:linear-gradient(145deg,#38bdf8,#6366f1);color:#ffffff;
-  border:1px solid rgba(255,255,255,.45);
-  box-shadow:0 4px 12px rgba(56,189,248,.42),inset 0 1px 0 rgba(255,255,255,.5);
-}
-.pc-dl-txt{flex:1;min-width:0;position:relative;z-index:2;display:flex;flex-direction:column;gap:1px}
-.pc-dl-txt b{font-size:.78rem;font-weight:900;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
-.pc-dl-txt small{font-size:.63rem;font-weight:700;color:#bae6fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-.pc-dl-badge{
-  flex:none;position:relative;z-index:2;padding:4px 9px;border-radius:999px;
-  font-size:.66rem;font-weight:900;letter-spacing:.1px;color:#052e16;
-  background:linear-gradient(135deg,#fde047,#34d399);
-  border:1px solid rgba(255,255,255,.68);
-  box-shadow:0 3px 10px rgba(52,211,153,.38),inset 0 1px 0 rgba(255,255,255,.6);
-}
-html[data-theme="light"] .pc-top-dlbtn{
-  background:
-    linear-gradient(135deg,rgba(255,255,255,.96),rgba(239,246,255,.97)) padding-box,
-    linear-gradient(120deg,rgba(14,165,233,.58),rgba(99,102,241,.48),rgba(245,158,11,.55)) border-box;
-  color:#0f172a;box-shadow:0 8px 20px -8px rgba(14,165,233,.28),inset 0 1px 0 #ffffff;
-}
-html[data-theme="light"] .pc-dl-txt b{color:#0f172a}
-html[data-theme="light"] .pc-dl-txt small{color:#0369a1}
 
 /* ===== Ultra-Sleek Liquid-Glass Capsule Bottom Nav + Color Splash FX ===== */
 html body #hub{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
