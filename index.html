@@ -4394,6 +4394,7 @@ html body #splash.hidden{display:none!important}
       <button class="icon" id="btnMus" aria-label="موسیقی" title="موسیقی چت روم"><i class="pc-ico-ph" data-ico="music" data-alt="🎵">🎵</i></button>
       <button class="icon" id="btnWall" aria-label="زمینه‌ی چت" title="زمینه‌ی چت"><i class="pc-ico-ph" data-ico="palette" data-alt="🎨">🎨</i></button>
       <button class="icon hidden" id="btnRoomEmo" aria-label="ایموجی چت روم" title="ایموجی کنار اسم چت روم"><i class="pc-ico-ph" data-ico="sparkles" data-alt="✨">✨</i></button>
+      <button class="icon hidden" id="btnRoomStory" aria-label="استوری اتاق" title="استوری کانال یا گپ عمومی"><i class="pc-ico-ph" data-ico="postino" data-alt="📸">📸</i></button>
       <button class="icon" id="btnSearch" title="جستجو در پیام‌ها" aria-label="جستجو در پیام‌ها"><i class="pc-ico-ph" data-ico="search" data-alt="⌕">⌕</i></button>
       <button class="icon hidden" id="btnRoomMusic" title="موزیک روم" aria-label="موزیک روم"><i class="pc-ico-ph" data-ico="music" data-alt="🎵">🎵</i></button>
       <button class="icon hidden" id="btnDelChat" aria-label="حذف چت" title="حذف چت"><i class="pc-ico-ph" data-ico="trash" data-alt="🗑">🗑</i></button>
@@ -9096,6 +9097,11 @@ function roomUpdated(id, data, first) {
   }
   if (l) prevLast[id] = Math.max(prevLast[id] || 0, l.t);
   if (id === room) markRead();
+  if ((id === 'channel' || id === 'public') && ((was?.story?.at || 0) !== (data?.story?.at || 0))) {
+    try { renderStoryBar(); } catch (_) {}
+    try { ptStoriesPaint(); } catch (_) {}
+    try { hubPaint(); } catch (_) {}
+  }
 }
 /* v1.53.0: «چه کسانی دیدند» — برای چت‌روم عمومی و کانال هر نفر فقط یک سند کوچک می‌نویسد (حداکثر هر ۱۵ ثانیه) */
 const seenT = {}, seenTm = {};
@@ -9330,8 +9336,17 @@ function chatRow(id) {
     : `<small>${t === 'public' ? 'گفتگوی همه' : t === 'channel' ? 'اطلاعیه‌ها و آپدیت‌های رسمی' : 'هنوز پیامی نیست'}</small>`;
   if (st0 === 'wait') prev = '<small>⏳ در انتظار پذیرش…</small>';
   let av, cls = 'rc', tag = '';
-  if (t === 'channel') { av = `<div class="avw"><div class="av" style="--ring:#4da3ff">${i.av}</div></div>`; cls += ' ch'; tag = '<span class="tag">کانال</span>'; }
-  else if (t === 'public') { av = `<div class="avw"><div class="av ring-gold">${i.av}</div>${onlineCount() ? '<i class="odot on"></i>' : ''}</div>`; cls += ' pub'; tag = '<span class="tag">عمومی ‹</span>'; }
+  if (t === 'channel') {
+    const hasSt = typeof roomStoryObj === 'function' && !!roomStoryObj('channel');
+    const seenSt = hasSt && localStorage.getItem('sv_room_channel') === String(r.story?.at || '');
+    av = `<div class="avw ${hasSt ? 'has-story story-ch' + (seenSt ? ' seen' : '') : ''}" ${hasSt ? 'data-openst="room_channel" title="مشاهده استوری کانال"' : ''}><div class="av" style="--ring:#4da3ff">${i.av}</div></div>`;
+    cls += ' ch'; tag = hasSt ? '<span class="tag st-live">کانال · استوری</span>' : '<span class="tag">کانال</span>';
+  } else if (t === 'public') {
+    const hasSt = typeof roomStoryObj === 'function' && !!roomStoryObj('public');
+    const seenSt = hasSt && localStorage.getItem('sv_room_public') === String(r.story?.at || '');
+    av = `<div class="avw ${hasSt ? 'has-story story-pub' + (seenSt ? ' seen' : '') : ''}" ${hasSt ? 'data-openst="room_public" title="مشاهده استوری گپ عمومی"' : ''}><div class="av ring-gold">${i.av}</div>${onlineCount() ? '<i class="odot on"></i>' : ''}</div>`;
+    cls += ' pub'; tag = hasSt ? '<span class="tag st-live">عمومی · استوری</span>' : '<span class="tag">عمومی ‹</span>';
+  }
   else if (id === VIP_CLUB_ID) { av = `<div class="avw"><div class="av" style="--ring:#d4af37;background:linear-gradient(135deg,#f5d77a,#b8860b)">${r.photo ? `<img src="${esc(r.photo)}" alt="">` : '👑'}</div></div>`; cls += ' vipclub'; tag = '<span class="tag" style="background:linear-gradient(135deg,#f5d77a,#d4af37);color:#1a1400">VIP</span>'; }
   else if (t === 'saved') { av = `<div class="avw"><div class="av" style="--ring:#ff4d6d">🔖</div></div>`; cls += ' sv'; tag = '<span class="tag">ذخیره</span>'; }
   else if (t === 'dm') av = avw(i.av, i.user);
@@ -9655,6 +9670,7 @@ $('list').onclick = e => {
     try { const it = evItems()[+ev.dataset.ntfev]; if (it?.f) it.f(); else eventsModal(); } catch (_) {}
     return;
   }
+  const ost = e.target.closest('[data-openst]'); if (ost) { e.stopPropagation(); openStory(ost.dataset.openst); return; }
   const dl = e.target.closest('[data-del]'); if (dl) { e.stopPropagation(); deleteChat(dl.dataset.del); return; }
   const pf = e.target.closest('[data-p]'); if (pf) { showProfile(pf.dataset.p); return; }
   if (e.target.closest('[data-newg]')) { $('btnNewGroup').click(); return; }
@@ -9801,17 +9817,23 @@ function showPublicInfo() {
     lnk: (() => { const a = []; ml.forEach(m => { const f = String(m.text || '').match(/https?:\/\/[^\s]+/g); if (f) f.forEach(u => a.push({ u, n: m.name })); }); return a.length ? a.slice(-40).reverse().map(x => '<a class="pi-lk" href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x.u.slice(0, 48)) + '</b><small>' + esc(x.n || '') + '</small></a>').join('') : '<div class="pi-empty">لینکی نیست</div>'; })(),
     mus: (() => { const a = ml.filter(m => m.audio && m.music).slice(-30).reverse(); return a.length ? a.map(m => '<div class="pi-lk"><b>🎵 ' + esc(m.musicName || m.fileName || 'موزیک') + '</b><small>' + esc(m.name || '') + '</small></div>').join('') : '<div class="pi-empty">موزیکی نیست</div>'; })()
   };
+  const pubSt = typeof roomStoryObj === 'function' ? roomStoryObj('public') : null;
+  const pubSeen = pubSt && localStorage.getItem('sv_room_public') === String(pubSt.at || '');
   openModal('<div class="pi">'
-    + '<div class="pi-top"><div class="pi-av">' + (info('public').av) + '</div>'
+    + '<div class="pi-top"><div class="pi-av ' + (pubSt ? ('has-story story-pub' + (pubSeen ? ' seen' : '')) : '') + '" id="piPubAv">' + (info('public').av) + '</div>'
     + '<h3 class="pi-title">' + esc('چت روم عمومی پرو چت') + (info('public').emo || '') + (isAdmin() ? ' <button type="button" class="pi-ed" id="piEmo" title="ایموجی کنار اسم">✎</button>' : '') + '</h3>'
     + '<div class="pi-sub">' + fa(all.length) + ' عضو · ' + fa(on) + ' آنلاین</div></div>'
     + '<div class="pi-acts"><button type="button" data-pa="msg"><i>💬</i>پیام</button><button type="button" data-pa="snd"><i>' + (typeof soundOn !== 'undefined' && !soundOn ? '🔕' : '🔔') + '</i>صدا</button><button type="button" data-pa="src"><i>🔍</i>جستجو</button><button type="button" data-pa="wall"><i>🎨</i>زمینه</button><button type="button" data-pa="mus"><i>🎵</i>موزیک</button></div>'
     + '<div class="pi-card"><div class="pi-about">' + esc(about) + '</div><small>توضیحات' + (isAdmin() ? ' · <a href="#" id="piAbout">ویرایش</a>' : '') + '</small></div>'
+    + ((pubSt || isAdmin()) ? '<div class="pi-two">' + (pubSt ? '<button type="button" class="pi-inv pi-st-watch" id="piWatchSt"><i>📸</i> مشاهده استوری فعال</button>' : '') + (isAdmin() ? '<button type="button" class="pi-inv pi-st-make" id="piNewSt"><i>✨</i> استوری گپ عمومی</button>' : '') + '</div>' : '')
     + '<button type="button" class="pi-inv" id="piInv"><i>➕</i> دعوت دوستان به چت روم</button>'
     + '<div class="pi-tabs">' + (canMem ? '<button type="button" class="on" data-pt="mem">اعضا</button>' : '') + '<button type="button" class="' + (canMem ? '' : 'on') + '" data-pt="med">رسانه</button><button type="button" data-pt="lnk">لینک‌ها</button><button type="button" data-pt="mus">موزیک</button></div>'
     + '<div class="pi-list" id="piList">' + (canMem ? rows : tabHtml.med) + '</div>'
     + '<div class="acts2"><button class="btn ghost" id="mClose">بستن</button></div></div>');
   $('mClose').onclick = closeModal;
+  if ($('piWatchSt')) $('piWatchSt').onclick = () => { closeModal(); openStory('room_public'); };
+  if ($('piPubAv') && pubSt) { $('piPubAv').style.cursor = 'pointer'; $('piPubAv').onclick = () => { closeModal(); openStory('room_public'); }; }
+  if ($('piNewSt')) $('piNewSt').onclick = () => { closeModal(); storyModal('public'); };
   const mc = $('modalCard');
   setTimeout(() => { try { prxSync(mc); } catch (_) {} }, 80);
   mc.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => { closeModal(); showProfile(b.dataset.pu); });
@@ -9857,7 +9879,13 @@ function openRoomEmoPicker() {
   $('reDel').onclick = () => save('');
   setTimeout(() => { try { prxSync($('modalCard')); } catch (_) {} }, 80);
 }
-document.addEventListener('click', e => { if (e.target.closest('#btnRoomEmo')) openRoomEmoPicker(); });
+document.addEventListener('click', e => {
+  if (e.target.closest('#btnRoomEmo')) openRoomEmoPicker();
+  if (e.target.closest('#btnRoomStory')) {
+    if (!isAdmin()) return toast('فقط سازنده می‌تواند برای کانال یا گپ عمومی استوری بگذارد');
+    storyModal(room === 'channel' ? 'channel' : 'public');
+  }
+});
 function refreshHeadSub() {
   if (!me || document.hidden || !$('app')?.classList.contains('chat')) return;
   try {
@@ -9872,11 +9900,31 @@ setInterval(refreshHeadSub, 1500);
 function renderHeader() {
   if (!me) return;
   const i = info(room), ty = typers(room);
-  $('hAv').innerHTML = i.av; $('hAv').style.setProperty('--ring', i.ring || 'var(--gold)');
+  const hAvEl = $('hAv');
+  const rSt = (room === 'channel' || room === 'public') && typeof roomStoryObj === 'function' ? roomStoryObj(room) : null;
+  const rSeen = rSt && localStorage.getItem('sv_room_' + room) === String(rSt.at || '');
+  hAvEl.innerHTML = i.av; hAvEl.style.setProperty('--ring', i.ring || 'var(--gold)');
+  hAvEl.classList.toggle('has-story', !!rSt);
+  hAvEl.classList.toggle('story-ch', !!(rSt && room === 'channel'));
+  hAvEl.classList.toggle('story-pub', !!(rSt && room === 'public'));
+  hAvEl.classList.toggle('seen', !!rSeen);
   $('hTitle').innerHTML = esc(i.title) + (i.emo || '') + (i.badges || '');
   try { prxSync($('hTitle')); } catch (_) {}
   try { $('main').classList.toggle('pubroom', room === 'public'); } catch (_) {}
   try { $('btnRoomEmo').classList.toggle('hidden', !(isAdmin() && room === 'public')); } catch (_) {}
+  try {
+    const brs = $('btnRoomStory');
+    if (brs) {
+      const showRmSt = isAdmin() && (room === 'channel' || room === 'public');
+      brs.classList.toggle('hidden', !showRmSt);
+      brs.classList.toggle('has-live', !!rSt);
+      if (showRmSt) {
+        const lbl = room === 'channel' ? (rSt ? 'استوری کانال ●' : 'استوری کانال') : (rSt ? 'استوری عمومی ●' : 'استوری عمومی');
+        brs.innerHTML = `<span class="rm-st-pill-ic">📸</span><span class="rm-st-pill-tx">${lbl}</span>`;
+        brs.title = room === 'channel' ? 'گذاشتن یا تعویض استوری کانال رسمی' : 'گذاشتن یا تعویض استوری گپ عمومی';
+      }
+    }
+  } catch (_) {}
   $('hSub').textContent = ty ? ty.replace('…', '') : i.sub; $('hSub').className = ty ? 'typing' : (i.online ? 'on' : '');
   $('btnDelChat').classList.toggle('hidden', !(roomType(room) === 'dm' && dmState(room) === 'ok'));
   $('main').classList.toggle('dmv', roomType(room) === 'dm');
@@ -9885,7 +9933,12 @@ function renderHeader() {
   renderGate();
 }
 $('hAv').style.cursor = 'pointer';
-$('hAv').onclick = () => $('hInfo').onclick();
+$('hAv').onclick = () => {
+  if ((room === 'channel' || room === 'public') && typeof roomStoryObj === 'function' && roomStoryObj(room)) {
+    return openStory('room_' + room);
+  }
+  $('hInfo').onclick();
+};
 $('hInfo').onclick = () => {
   const i = info(room);
   if (i.user) showProfile(i.user.uid); else if (i.group) showGroup(); else if (room === 'public') showPublicInfo();
@@ -10474,46 +10527,47 @@ function pf2EditPreview(d) {
   const cl = sanitizeCharms(d.charms || []).slice(0, 6);
   const emL = (typeof prxRingList === 'function' ? prxRingList(d) : []).slice(0, Math.max(0, 6 - cl.length));
   const pos = [
-    { x: 118, y: 20 }, { x: 14, y: 20 },
-    { x: 128, y: 58 }, { x: 4, y: 58 },
-    { x: 116, y: 96 }, { x: 16, y: 96 }
+    { x: 22, y: 12 }, { x: 78, y: 12 },
+    { x: 27, y: 62 }, { x: 73, y: 62 },
+    { x: 8,  y: 38 }, { x: 92, y: 38 }
   ];
   const charms = cl.map((c, idx) => {
     const it = charmItem(c), p = pos[idx % 6];
-    const rc = it && RAR[it.r] ? RAR[it.r].c : '#f5b73b';
-    const inner = it ? (it.img ? giftMedia(it, 'gr-img', false) : `<span>${it.e || '⭐'}</span>`) : '<span>⭐</span>';
-    return `<span class="pf2-charm dec" style="left:${p.x}px;top:${p.y}px;--i:${idx};--cg:${rc}">${inner}</span>`;
+    const A = it ? cardAttrs(d, it) : null;
+    const c1 = (A && A.bd && A.bd.a) || (it && RAR[it.r] ? RAR[it.r].c : '#7dd3fc');
+    const c2 = (A && A.bd && A.bd.b) || '#3b82f6';
+    const inner = it ? (it.img ? giftMedia(it, 'gr-img', false) : `<span class="tg-ch-em">${it.e || '⭐'}</span>`) : '<span class="tg-ch-em">⭐</span>';
+    return `<span class="pf2-charm tg-orb dec" style="left:${p.x}%;top:${p.y}%;--i:${idx};--cg:${c1};--cgb:${c2}">${inner}<i class="tg-sp s1" aria-hidden="true"></i><i class="tg-sp s2" aria-hidden="true"></i></span>`;
   }).join('') + emL.map((e, k) => {
     const idx = cl.length + k, p = pos[idx % 6];
-    return `<span class="pf2-charm dec" style="left:${p.x}px;top:${p.y}px;--i:${idx};--cg:#f5d77a">${prxHtml(e.pack, e.id, 'prx-ring-tgs')}</span>`;
+    return `<span class="pf2-charm tg-orb dec" style="left:${p.x}%;top:${p.y}%;--i:${idx};--cg:#f5d77a;--cgb:#a855f7">${prxHtml(e.pack, e.id, 'prx-ring-tgs')}<i class="tg-sp s1" aria-hidden="true"></i><i class="tg-sp s2" aria-hidden="true"></i></span>`;
   }).join('');
   const sr = staffRoleOf(d);
   const roleTitle = d.handle === ADMIN_ID ? 'سازنده' : ((sr && STAFF_ROLES[sr]) ? STAFF_ROLES[sr].title : titleOf(d));
   const vipLabel = d.vip ? 'کاربر ویژه' : roleTitle;
-  return `<div class="pf2-edit-hero pf2-hero-stage ${bgImg ? 'has-photo' : ''} ${d.fx && d.fx !== 'none' ? 'has-fx' : ''}">
+  return `<div class="pf2-edit-hero pf2-hero-stage pf2-hero-tg ${bgImg ? 'has-photo' : ''} ${d.fx && d.fx !== 'none' ? 'has-fx' : ''}">
     ${bgImg ? `<img class="pf2-bg-photo" src="${esc(bgImg)}" alt="" decoding="async"><i class="pf2-bg-scrim"></i>` : ''}
     <div class="pf2-fx-stage" aria-hidden="true">${fxHtml(d.fx)}<i class="pf2-fx-ground"></i><i class="pf2-fx-mist"></i></div>
-    <div class="pf2-hero">
-      <div class="pf2-hero-info">
-        <div class="pf2-name-row">
-          <span class="pf2-name">${esc(d.name || 'کاربر')}${d.badge ? ' ' + esc(d.badge) : ''}</span>
-          ${profTick(d) || pf2VerifiedSeal()}
-        </div>
-        <div class="pf2-handle">${hid(d)}</div>
+    <div class="pf2-tg-stage edit">
+      ${charms}
+      <div class="pf2-tg-avcol">
+        ${d.vip ? '<div class="pf2-orb-vip">VIP</div>' : pf2SvgCrown('pf2-top-crown')}
+        <label for="fileAvatar" class="pf2-orb-ring pf2-av-edit" title="تغییر عکس پروفایل">
+          <div class="av lg" id="pfAv">${avatarHtml(d)}</div>
+          <span class="pf2-cam-pill">📷</span>
+        </label>
+        <div class="pf2-lvl-pill"><span>سطح ${fa(lv)}</span><span class="pf2-star">★</span></div>
+      </div>
+    </div>
+    <div class="pf2-tg-meta">
+      <div class="pf2-name-row">
+        <span class="pf2-name">${esc(d.name || 'کاربر')}${d.badge ? ' ' + esc(d.badge) : ''}</span>
+        ${profTick(d) || pf2VerifiedSeal()}
+      </div>
+      <div class="pf2-handle">${hid(d)}</div>
+      <div class="pf2-tg-pills">
         <div class="pf2-vip-pill">${pf2SvgCrown('pf2-pill-cr')}<span>${esc(vipLabel)}</span></div>
         <div class="pf2-league-pill" style="cursor:default"><span class="pf2-lg-ico">🏆</span><span>لیگ ${esc(L.n)}</span></div>
-      </div>
-      <div class="pf2-orb-col">
-        <div class="pf2-edit-orb">
-          <div class="pf2-orb-aura"></div>
-          ${d.vip ? '<div class="pf2-orb-vip">VIP</div>' : pf2SvgCrown('pf2-top-crown')}
-          <label for="fileAvatar" class="pf2-orb-ring pf2-av-edit" title="تغییر عکس پروفایل">
-            <div class="av lg" id="pfAv">${avatarHtml(d)}</div>
-            <span class="pf2-cam-pill">📷</span>
-          </label>
-          ${charms}
-          <div class="pf2-lvl-pill"><span>سطح ${fa(lv)}</span><span class="pf2-star">★</span></div>
-        </div>
       </div>
     </div>
   </div>`;
@@ -11104,7 +11158,7 @@ function tgSheet(uid, id, emoji) {
   const key = it ? String(it.id) : emoji;
   document.querySelectorAll('.tgs').forEach(x => x.remove());
   const self = uid === me.uid, on = (me.charms || []).some(c => String(c) === String(key));
-  let a = '#5a829e', b = '#2b4961', title = emoji || '🎁', sub = '', serial = 1000, modelN = 'کلکسیونی', symN = 'ستاره', backN = 'کیهانی', modelPct = 2, symPct = 1, backPct = 1, issDisplay = 0, supDisplay = 10000, price = 0, rarName = 'ویژه', rarCol = '#f59e0b';
+  let a = '#5a829e', b = '#2b4961', title = emoji || '🎁', sub = '', serial = 1000, modelN = 'کلکسیونی', symN = 'ستاره', backN = 'کیهانی', modelPct = 2, symPct = 1, backPct = 1, issDisplay = 0, supDisplay = 10000, rarName = 'ویژه', rarCol = '#f59e0b';
   let isGift = false, fromName = '', fromUid = '', giftMsg = '', giftAt = 0, patKey = TG_PAT_MAP[emoji] || 'crown';
   if (it) {
     const A = cardAttrs(u, it), R = RAR[it.r] || RAR.common, iss = issued['i' + it.id] || 0;
@@ -11117,7 +11171,7 @@ function tgSheet(uid, id, emoji) {
     backPct = (A.bd && A.bd.p) || 1.2;
     issDisplay = (it.custom && it.minted) ? Math.max(iss || 1, Number(it.minted) || 1) : (iss || (meta ? meta.issued : 1200));
     supDisplay = (it.custom && it.supply) ? Number(it.supply) : (SUPPLY[it.r] || (meta ? meta.total : 10000));
-    a = A.bd.a; b = A.bd.b; title = it.n; sub = `${modelN} · ${backN}`; serial = A.n; price = it.p; rarName = R.n; rarCol = R.c;
+    a = A.bd.a; b = A.bd.b; title = it.n; sub = backN; serial = A.n; rarName = R.n; rarCol = R.c;
     isGift = A.how === 'gift'; fromName = A.from || ''; fromUid = A.fromUid || ''; giftMsg = A.msg || ''; giftAt = A.at || 0;
     patKey = tgPatKeyFor(it, A, meta, emoji);
   }
@@ -11131,58 +11185,108 @@ function tgSheet(uid, id, emoji) {
   const wrap = `<div class="tgs-w${(!isVid || it?.isMotion) ? ` fx-${fxk}` : ''}" style="--g:${glow};${canMask ? `--m:url('${encodeURI(it.fbImg || it.img)}')` : ''}">${art}</div>`;
   const senderU = fromUid && users[fromUid] ? users[fromUid] : null;
   const creatorU = it && it.creatorUid && users[it.creatorUid] ? users[it.creatorUid] : null;
-  const ownerTag = u.handle ? ('@' + esc(u.handle)) : esc(u.name || 'کاربر');
-  const fromTag = senderU ? ('از ' + (senderU.handle ? '@' + esc(senderU.handle) : esc(senderU.name || ''))) : ('از ' + esc(fromName || 'دوست پرو چت'));
-  const dateLabel = giftAt ? fa(new Date(giftAt).toLocaleDateString('fa-IR', { day: 'numeric', month: 'long', year: 'numeric' })) : 'ثبت کلکسیونی';
-  const chipsHtml = it ? `
-    <div class="tgs-chip">${tgsIco('clock')}<span>${dateLabel}</span></div>
-    ${(isGift || fromName) ? (senderU
-      ? `<button type="button" class="tgs-chip is-click" data-tg-prof="${esc(senderU.uid)}">${tgsIco('user')}<span>${fromTag}</span></button>`
-      : `<div class="tgs-chip">${tgsIco('user')}<span>${fromTag}</span></div>`) : ''}
-    <button type="button" class="tgs-chip is-click" data-tg-prof="${esc(u.uid)}">${tgsIco('user')}<span>${ownerTag}</span></button>
-    ${(it.custom && it.creatorName) ? (creatorU
-      ? `<button type="button" class="tgs-chip is-click" data-tg-prof="${esc(creatorU.uid)}">${tgsIco('spark')}<span>سازنده: ${esc(it.creatorName)}</span></button>`
-      : `<div class="tgs-chip">${tgsIco('spark')}<span>سازنده: ${esc(it.creatorName)}</span></div>`) : ''}
-    <div class="tgs-chip" dir="ltr">${tgsIco('doc')}<span>#${fa(serial)}</span></div>
-    <div class="tgs-chip gold">${tgsIco('star')}<span>${fa(starPriceOf(it))} استارز ⭐</span></div>
-    <div class="tgs-chip rar" style="color:${rarCol}">${tgsIco('check')}<span>${esc(rarName)}</span></div>
-    <div class="tgs-chip">${esc(backN)} · ${fa(backPct)}٪</div>
-    <div class="tgs-chip">${esc(modelN)} · ${fa(modelPct)}٪</div>
-    <div class="tgs-chip">${esc(symN)} · ${fa(symPct)}٪</div>
-    <div class="tgs-chip">${tgsIco('box')}<span>${fa(issDisplay)} / ${fa(supDisplay)} صادر شده</span></div>
-  ` : `<button type="button" class="tgs-chip is-click" data-tg-prof="${esc(u.uid)}">${tgsIco('user')}<span>${ownerTag}</span></button>`;
+  const ownerName = esc(u.name || (u.handle ? '@' + u.handle : 'کاربر'));
+  const ownerSub = u.handle ? ` <small class="tgs-owh" dir="ltr">@${esc(u.handle)}</small>` : '';
+  const fromNameSafe = senderU ? esc(senderU.name || ('@' + (senderU.handle || ''))) : esc(fromName || 'دوست پرو چت');
+  const dateLabel = giftAt ? fa(new Date(giftAt).toLocaleDateString('fa-IR', { day: 'numeric', month: 'long', year: 'numeric' })) : '';
+  const valStars = it ? starPriceOf(it) : 0;
+
+  const tableRows = it ? `
+    <div class="tgs-tr">
+      <div class="tgs-tk">مالک</div>
+      <div class="tgs-tv"><button type="button" class="tgs-link" data-tg-prof="${esc(u.uid)}">${ownerName}${ownerSub}</button></div>
+    </div>
+    ${(isGift || fromName) ? `<div class="tgs-tr">
+      <div class="tgs-tk">از طرف</div>
+      <div class="tgs-tv">${senderU ? `<button type="button" class="tgs-link" data-tg-prof="${esc(senderU.uid)}">🎁 ${fromNameSafe}</button>` : `<span>🎁 ${fromNameSafe}</span>`}${dateLabel ? `<span class="tgs-pill muted">${dateLabel}</span>` : ''}</div>
+    </div>` : ''}
+    ${(it.custom && it.creatorName) ? `<div class="tgs-tr">
+      <div class="tgs-tk">سازنده</div>
+      <div class="tgs-tv">${creatorU ? `<button type="button" class="tgs-link" data-tg-prof="${esc(creatorU.uid)}">${esc(it.creatorName)}</button>` : `<span>${esc(it.creatorName)}</span>`}</div>
+    </div>` : ''}
+    <div class="tgs-tr">
+      <div class="tgs-tk">مدل</div>
+      <div class="tgs-tv"><span>${esc(modelN)}</span><span class="tgs-pill" dir="ltr">${fa(modelPct)}%</span></div>
+    </div>
+    <div class="tgs-tr">
+      <div class="tgs-tk">نماد</div>
+      <div class="tgs-tv"><span>${esc(symN)}</span><span class="tgs-pill" dir="ltr">${fa(symPct)}%</span></div>
+    </div>
+    <div class="tgs-tr">
+      <div class="tgs-tk">پس‌زمینه</div>
+      <div class="tgs-tv"><span>${esc(backN)}</span><span class="tgs-pill" dir="ltr">${fa(backPct)}%</span></div>
+    </div>
+    <div class="tgs-tr">
+      <div class="tgs-tk">تعداد</div>
+      <div class="tgs-tv"><span class="tgs-qty">${fa(issDisplay)} / ${fa(supDisplay)} توزیع شده</span></div>
+    </div>
+    <div class="tgs-tr">
+      <div class="tgs-tk">ارزش</div>
+      <div class="tgs-tv"><b class="tgs-val">~${fa(valStars)} ⭐</b><span class="tgs-pill rar" style="--rc:${rarCol}">${esc(rarName)}</span></div>
+    </div>
+  ` : `
+    <div class="tgs-tr">
+      <div class="tgs-tk">مالک</div>
+      <div class="tgs-tv"><button type="button" class="tgs-link" data-tg-prof="${esc(u.uid)}">${ownerName}${ownerSub}</button></div>
+    </div>`;
+
   const ov = document.createElement('div');
-  ov.className = 'tgs';
-  ov.innerHTML = `<div class="tgs-sh" style="--a:${a};--b:${b};--rc:${rarCol}">
-    ${pat}
-    <div class="tgs-holo" aria-hidden="true"></div>
-    <div class="tgs-in">
+  ov.className = 'tgs tgs-tg-mode';
+  ov.innerHTML = `<div class="tgs-sh tgs-tg-sh" style="--a:${a};--b:${b};--rc:${rarCol}">
+    <div class="tgs-hero-top">
+      ${pat}
+      <div class="tgs-holo" aria-hidden="true"></div>
       <div class="tgs-hd"></div>
       <button type="button" class="tgs-xbtn" data-x aria-label="بستن">✕</button>
-      ${it ? `<div class="tgs-rar-badge" style="--rc:${rarCol}"><span>✦</span><b>${esc(rarName)}</b><em dir="ltr">#${fa(serial)}</em></div>` : ''}
-      <div class="tgs-art${isVid ? ' vid' : ''}"><span class="tg-rays" aria-hidden="true"></span><span class="tgs-halo" aria-hidden="true"></span>${wrap}<span class="tg-pedestal" aria-hidden="true"></span></div>
-      <div class="tgs-t">${esc(title)}</div>
+      ${it ? `<button type="button" class="tgs-mbtn" id="tgsMenuBtn" aria-label="گزینه‌ها">⋮</button>
+      <div class="tgs-pop hidden" id="tgsPop">
+        ${self ? `<button type="button" data-go>${on ? '✕ برداشتن از دور پروفایل' : '✦ نمایش دور پروفایل'}</button>` : ''}
+        <button type="button" data-tg-gift>🎁 هدیه به رفیق</button>
+        ${self ? `<button type="button" class="danger" data-tg-del>🗑 حذف از پروفایل</button>` : ''}
+      </div>` : ''}
+      <div class="tgs-art${isVid ? ' vid' : ''}">
+        <span class="tg-rays" aria-hidden="true"></span>
+        <span class="tgs-halo" aria-hidden="true"></span>
+        ${wrap}
+      </div>
+      <div class="tgs-t"><b>${esc(title)}</b>${it ? ` <em class="tgs-ser" dir="ltr">#${fa(serial)}</em>` : ''}</div>
       ${sub ? `<div class="tgs-s">${esc(sub)}</div>` : ''}
+    </div>
+
+    <div class="tgs-body">
       ${giftMsg ? `<div class="tgs-msg"><span>💬</span><div><small>${fromName ? `پیام هدیه از ${esc(fromName)}:` : 'یادداشت روی کارت:'}</small><p>${esc(giftMsg)}</p></div></div>` : ''}
-      <div class="tgs-chips">${chipsHtml}</div>
+      <div class="tgs-tbl">${tableRows}</div>
+
       <div class="tgs-acts">
-        ${self
-          ? `<button type="button" class="tgs-cta" data-go>${on ? 'برداشتن از دور پروفایل' : 'نمایش دور پروفایل ✨'}</button>`
-          : `<button type="button" class="tgs-cta" data-x>تأیید</button>`}
-        ${it ? `<div class="tgs-subacts"><button type="button" class="tgs-sub-btn gift" data-tg-gift>🎁 هدیه به رفیق</button>${self ? '<button type="button" class="tgs-sub-btn del" data-tg-del>🗑 حذف از پروفایل</button>' : ''}<button type="button" class="tgs-sub-btn" data-x>بستن</button></div>` : ''}
+        ${self && it ? `<div class="tgs-subacts">
+          <button type="button" class="tgs-sub-btn pin" data-go>${on ? 'برداشتن از دور پروفایل' : '✦ نمایش دور پروفایل'}</button>
+          <button type="button" class="tgs-sub-btn gift" data-tg-gift>🎁 هدیه به رفیق</button>
+          <button type="button" class="tgs-sub-btn del" data-tg-del>🗑 حذف</button>
+        </div>` : (it ? `<div class="tgs-subacts"><button type="button" class="tgs-sub-btn gift" data-tg-gift>🎁 خرید و هدیه به رفیق</button></div>` : '')}
+        <button type="button" class="tgs-ok" data-x>تأیید</button>
       </div>
     </div>
   </div>`;
   document.body.appendChild(ov);
   try { gvKick(ov); } catch (_) {}
   const sh = ov.querySelector('.tgs-sh'), close = () => ov.remove();
-  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.onclick = e => {
+    if (e.target === ov) return close();
+    const pop = ov.querySelector('#tgsPop');
+    if (pop && !pop.classList.contains('hidden') && !e.target.closest('#tgsPop') && !e.target.closest('#tgsMenuBtn')) {
+      pop.classList.add('hidden');
+    }
+  };
+  ov.querySelector('#tgsMenuBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    ov.querySelector('#tgsPop')?.classList.toggle('hidden');
+  });
   ov.querySelectorAll('[data-x]').forEach(el => el.onclick = close);
-  ov.querySelector('[data-tg-del]')?.addEventListener('click', () => {
+  ov.querySelectorAll('[data-tg-del]').forEach(el => el.onclick = () => {
     if (!it) return;
     removeCardFromProfile(it.id);
   });
-  ov.querySelector('[data-tg-gift]')?.addEventListener('click', () => {
+  ov.querySelectorAll('[data-tg-gift]').forEach(el => el.onclick = () => {
     if (!it) return;
     close();
     openBuyCardFriendModal(it);
@@ -11216,19 +11320,20 @@ function tgSheet(uid, id, emoji) {
       ['pointerleave', 'pointerup', 'pointercancel'].forEach(ev => artEl.addEventListener(ev, rst));
     }
   }
-  const go = ov.querySelector('[data-go]');
-  if (go) go.onclick = async () => {
-    try {
-      let ch = sanitizeCharms(me.charms || []);
-      if (on) ch = ch.filter(c => c !== key);
-      else { if (ch.length >= 10) return toast('حداکثر ۱۰ کارت دور پروفایل. اول یکی را بردار.'); ch.push(key); }
-      await updateDoc(doc(db, 'users', me.uid), { charms: ch });
-      me.charms = ch; if (users[me.uid]) users[me.uid].charms = ch;
-      toast(on ? 'از پروفایل برداشته شد' : 'دور پروفایل نمایش داده شد ✨');
-      close();
-      if ($('pfTabs') && !$('modal').classList.contains('hidden')) showProfile(me.uid);
-    } catch { toast('انجام نشد'); }
-  };
+  ov.querySelectorAll('[data-go]').forEach(go => {
+    go.onclick = async () => {
+      try {
+        let ch = sanitizeCharms(me.charms || []);
+        if (on) ch = ch.filter(c => c !== key);
+        else { if (ch.length >= 10) return toast('حداکثر ۱۰ کارت دور پروفایل. اول یکی را بردار.'); ch.push(key); }
+        await updateDoc(doc(db, 'users', me.uid), { charms: ch });
+        me.charms = ch; if (users[me.uid]) users[me.uid].charms = ch;
+        toast(on ? 'از پروفایل برداشته شد' : 'دور پروفایل نمایش داده شد ✨');
+        close();
+        if ($('pfTabs') && !$('modal').classList.contains('hidden')) showProfile(me.uid);
+      } catch { toast('انجام نشد'); }
+    };
+  });
 }
 document.head.insertAdjacentHTML('beforeend', `<style id="gringCss">
 .pf-top .frame .gr-i{position:absolute;z-index:5;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;
@@ -11436,27 +11541,30 @@ function showProfile(uid, tab) {
 
   const cl = (u.charms || []).map(String).filter(c => /^\d+$/.test(c)).filter(c => ITEMS.find(i => String(i.id) === c)).slice(0, 10);
   const emL = (typeof prxRingList === 'function' ? prxRingList(u) : []).slice(0, Math.max(0, 10 - cl.length));
+  // Symmetrical Telegram-style airy arc flanking the centered avatar (left% / top% inside .pf2-tg-stage)
   const charmPos = [
-    { x: 131, y: 38 },
-    { x: 13,  y: 38 },
-    { x: 140, y: 74 },
-    { x: 4,   y: 74 },
-    { x: 128, y: 112 },
-    { x: 16,  y: 112 },
-    { x: 112, y: 10 },
-    { x: 32,  y: 10 },
-    { x: 112, y: 136 },
-    { x: 32,  y: 136 }
+    { x: 18, y: 15, s: 1.00 },  // upper-left
+    { x: 82, y: 15, s: 1.00 },  // upper-right
+    { x: 26, y: 63, s: 1.04 },  // lower-inner-left
+    { x: 74, y: 63, s: 1.04 },  // lower-inner-right
+    { x: 7,  y: 44, s: 0.90 },  // mid-outer-left
+    { x: 93, y: 44, s: 0.90 },  // mid-outer-right
+    { x: 11, y: 81, s: 0.86 },  // bottom-outer-left
+    { x: 89, y: 81, s: 0.86 },  // bottom-outer-right
+    { x: 32, y: 4,  s: 0.84 },  // top-left
+    { x: 68, y: 4,  s: 0.84 }   // top-right
   ];
   const charmsHtml = (cl.length + emL.length)
     ? cl.map((c, idx) => {
         const it = charmItem(c), p = charmPos[idx % charmPos.length];
-        const rc = it && RAR[it.r] ? RAR[it.r].c : '#f5b73b';
-        const inner = it ? (it.img ? giftMedia(it, 'gr-img', false) : `<span>${it.e || '⭐'}</span>`) : '<span>⭐</span>';
-        return `<button type="button" class="pf2-charm" style="left:${p.x}px;top:${p.y}px;--i:${idx};--cg:${rc}" data-charm="${esc(it ? String(it.id) : c)}" data-iid="${it ? it.id : ''}" title="${esc(it ? it.n : c)}">${inner}</button>`;
+        const A = it ? cardAttrs(u, it) : null;
+        const c1 = (A && A.bd && A.bd.a) || (it && RAR[it.r] ? RAR[it.r].c : '#7dd3fc');
+        const c2 = (A && A.bd && A.bd.b) || '#3b82f6';
+        const inner = it ? (it.img ? giftMedia(it, 'gr-img', false) : `<span class="tg-ch-em">${it.e || '⭐'}</span>`) : '<span class="tg-ch-em">⭐</span>';
+        return `<button type="button" class="pf2-charm tg-orb" style="left:${p.x}%;top:${p.y}%;--i:${idx};--s:${p.s};--cg:${c1};--cgb:${c2}" data-charm="${esc(it ? String(it.id) : c)}" data-iid="${it ? it.id : ''}" title="${esc(it ? it.n : c)}" aria-label="${esc(it ? it.n : 'هدیه کلکسیونی')}">${inner}<i class="tg-sp s1" aria-hidden="true"></i><i class="tg-sp s2" aria-hidden="true"></i><i class="tg-sp s3" aria-hidden="true"></i></button>`;
       }).join('') + emL.map((e, k) => {
         const idx = cl.length + k, p = charmPos[idx % charmPos.length];
-        return `<button type="button" class="pf2-charm" style="left:${p.x}px;top:${p.y}px;--i:${idx};--cg:#f5d77a" data-prxring="${esc(e.pack)}:${esc(e.id)}">${prxHtml(e.pack, e.id, 'prx-ring-tgs')}</button>`;
+        return `<button type="button" class="pf2-charm tg-orb" style="left:${p.x}%;top:${p.y}%;--i:${idx};--s:${p.s};--cg:#f5d77a;--cgb:#a855f7" data-prxring="${esc(e.pack)}:${esc(e.id)}" aria-label="ایموجی کلکسیونی">${prxHtml(e.pack, e.id, 'prx-ring-tgs')}<i class="tg-sp s1" aria-hidden="true"></i><i class="tg-sp s2" aria-hidden="true"></i></button>`;
       }).join('')
     : '';
 
@@ -11496,7 +11604,14 @@ function showProfile(uid, tab) {
       </div>
     </div>`;
   };
-  const giftsTabMini = ownedCards.length ? `<span class="pf2-tab-cnt">${fa(ownedCards.length)}</span>` : '';
+  const giftsTabMini = ownedCards.length
+    ? `<span class="pf2-tab-previews">${ownedCards.slice(0, 3).map(it => {
+        if (it.img && !/\.(webm|mp4|mov)(\?|$)/i.test(it.img)) {
+          return `<img class="pf2-tab-mini-img" src="${esc(giftSrc(it.img))}" alt="" onerror="this.style.display='none'">`;
+        }
+        return `<i class="pf2-tab-mini-em">${esc(it.e || '🎁')}</i>`;
+      }).join('')}</span>`
+    : '';
   const giftsPreviewHtml = ownedCards.length ? `
     <div class="pf2-glass pf2-block pf2-gifts-sec">
       <div class="pf2-sec-row">
@@ -11601,36 +11716,37 @@ function showProfile(uid, tab) {
           </div>
         </header>
 
-        <section class="pf2-hero">
-          <div class="pf2-hero-info">
+        <section class="pf2-hero pf2-hero-tg">
+          <div class="pf2-tg-stage">
+            <div class="pf2-tg-aura" aria-hidden="true"></div>
+            ${charmsHtml}
+            <div class="pf2-tg-avcol">
+              ${u.vip ? '<div class="pf2-orb-vip">VIP</div>' : pf2SvgCrown('pf2-top-crown')}
+              <div class="pf2-orb-ring${(isUserBanned(u) || u.deleted) ? ' is-banned' : (typeof isMuted === 'function' && isMuted(u)) ? ' is-muted' : ''}${(typeof stories !== 'undefined' && stories[uid] && (typeof storyFresh !== 'function' || storyFresh(stories[uid]))) ? ' has-story' : ''}">
+                <div class="av lg" id="pfAv">${avatarHtml(u)}</div>
+                ${banStampHtml(u)}
+              </div>
+              <button type="button" class="pf2-add-btn" id="pfAddBtn" aria-label="${self ? 'ویرایش عکس پروفایل' : 'نمایش عکس'}">${self ? '+' : '📷'}</button>
+              <div class="pf2-lvl-pill"><span>سطح ${fa(lv)}</span><span class="pf2-star">★</span></div>
+            </div>
+          </div>
+          <div class="pf2-tg-meta">
             <div class="pf2-name-row">
               <span class="pf2-name">${lgNm(u)}</span>
               ${profTick(u) || pf2VerifiedSeal()}
             </div>
             <div class="pf2-handle">${hid(u)}</div>
             ${(() => { const bi = effectiveBanInfo(u); return bi ? `<div class="pf2-ban-note">🚫 ${u.deleted ? 'حساب حذف‌شده' : bi.why === 'dual' ? 'مسدود (ورود هم‌زمان)' : (bi.perm || !bi.until ? 'حساب مسدود دائمی' : 'مسدود موقت (' + esc(banRemainingText(bi.until)) + ')')}</div>` : (typeof isMuted === 'function' && isMuted(u)) ? `<div class="pf2-ban-note mute">🔇 ساکت تا ${esc(piTime(u.mutedUntil))}</div>` : ''; })()}
-            <div class="pf2-vip-pill">${pf2SvgCrown('pf2-pill-cr')}<span>${esc(vipLabel)}</span></div>
-            <div class="pf2-mini-row">${miniBdgHtml}</div>
-            <button type="button" class="pf2-league-pill" data-leagues="${esc(u.uid)}">
-              <span class="pf2-lg-ico">🏆</span>
-              <span>لیگ ${esc(L.n)}</span>
-              <span class="pf2-lg-arr">‹</span>
-            </button>
-          </div>
-          <div class="pf2-orb-col">
-            <div class="pf2-hero-orb">
-              <div class="pf2-orb-aura"></div>
-              <div class="pf2-orb-sparks" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i></div>
-              ${u.vip ? '<div class="pf2-orb-vip">VIP</div>' : pf2SvgCrown('pf2-top-crown')}
-              <div class="pf2-orb-ring${(isUserBanned(u) || u.deleted) ? ' is-banned' : (typeof isMuted === 'function' && isMuted(u)) ? ' is-muted' : ''}${(typeof stories !== 'undefined' && stories[uid] && (typeof storyFresh !== 'function' || storyFresh(stories[uid]))) ? ' has-story' : ''}">
-                <div class="av lg" id="pfAv">${avatarHtml(u)}</div>
-                ${banStampHtml(u)}
-              </div>
-              ${charmsHtml}
-              <button type="button" class="pf2-add-btn" id="pfAddBtn" aria-label="${self ? 'ویرایش عکس پروفایل' : 'نمایش عکس'}">${self ? '+' : '📷'}</button>
-              <div class="pf2-lvl-pill"><span>سطح ${fa(lv)}</span><span class="pf2-star">★</span></div>
+            <div class="pf2-tg-pills">
+              <div class="pf2-vip-pill">${pf2SvgCrown('pf2-pill-cr')}<span>${esc(vipLabel)}</span></div>
+              <button type="button" class="pf2-league-pill" data-leagues="${esc(u.uid)}">
+                <span class="pf2-lg-ico">🏆</span>
+                <span>لیگ ${esc(L.n)}</span>
+                <span class="pf2-lg-arr">‹</span>
+              </button>
+              ${pf2SubBox(u)}
             </div>
-            ${pf2SubBox(u)}
+            <div class="pf2-mini-row">${miniBdgHtml}</div>
             ${(!self && typeof stories !== 'undefined' && stories[uid] && (typeof storyFresh !== 'function' || storyFresh(stories[uid]))) ? '<button type="button" class="pf2-story-pill" id="pfWatchStory">📸 مشاهده استوری فعال</button>' : ''}
           </div>
         </section>
@@ -11661,7 +11777,7 @@ function showProfile(uid, tab) {
 
       <nav class="pf-tabs pf2-tabs" id="pfTabs">
         <button type="button" data-pt="info" class="on"><span>ⓘ</span> اطلاعات</button>
-        <button type="button" data-pt="gifts"><span>🎁</span> هدیه‌ها${giftsTabMini}</button>
+        <button type="button" data-pt="gifts">${giftsTabMini || '<span>🎁</span>'} هدیه‌ها</button>
         <button type="button" data-pt="friends"><span>👥</span> دوستان</button>
         <button type="button" data-pt="games"><span>🎮</span> بازی‌ها</button>
       </nav>
@@ -11841,7 +11957,7 @@ function showProfile(uid, tab) {
       else pf2OpenAllBadges(uid);
     });
     $('pfQEdit')?.addEventListener('click', editProfile);
-    $('pfQStory')?.addEventListener('click', () => { closeModal(); storyModal(); });
+    $('pfQStory')?.addEventListener('click', () => { closeModal(); openStoryTargetChooser(); });
     $('pfQTick')?.addEventListener('click', () => openUserTickPicker(() => showProfile(uid)));
     $('pfQShop')?.addEventListener('click', () => { closeModal(); $('btnShop')?.click(); });
     $('pfQMus')?.addEventListener('click', musicModal);
@@ -14512,7 +14628,7 @@ CHARS.push(
     ['آفتاب‌گردون‌ها همیشه به سمت نور می‌چرخن، مثل خودمون 🌻', 'spin'], ['بیا کمک کن گندم جمع کنیم؛ جایزه‌ش یه نون داغه! 🍞', 'flip'] ] },
   { k: 'sinbad', n: 'سندباد', p: 1800, role: 'ملوان دریاها و هفت سفر شگفت‌انگیز', col: '#1fb7a3', fx: ['⛵', '🌊', '💎', '🦜'], lines: [
     ['به نام دریا! آماده‌ی سفر هشتم‌ام 🌊', 'jump'], ['غول یک‌چشم رو دیدم؛ فرار کردم تا نفس داشتم! 😅', 'flip'], ['پرنده‌ی رخ منو تا آسمون برد! 🦅', 'spin'],
-    ['گنجینه‌ی جزیره رو پیدا کردم؛ نصفش مال تو 💎', 'squash'], ['باد موافقه، بادبان‌ها رو بکشید! ⛵', 'dance'], ['هر سفر یه داستان، هر داستان یه دوست ������', 'wobble'],
+    ['گنجینه‌ی جزیره رو پیدا کردم؛ نصفش مال تو 💎', 'squash'], ['باد موافقه، بادبان‌ها رو بکشید! ⛵', 'dance'], ['هر سفر یه داستان، هر داستان یه دوست 🧭', 'wobble'],
     ['این شمشیر فقط برای دفاعه، نه جنگ ⚔️', 'jump'], ['دریا همیشه آرام نیست؛ شجاع باش ⚓', 'flip'] ] },
   { k: 'panda', n: 'پاندای کونگ‌فوکار', p: 2000, role: 'استاد کونگ‌فو و عاشق نودل', col: '#d11c1c', fx: ['🐼', '🥋', '🍜', '🎋'], lines: [
     ['هایااا! 🥋', 'flip'], ['آرامش درونی، ضربه‌ی بیرونی… و بعد نودل 🍜', 'dance'], ['تا نودل نخورم، کونگ‌فو نمی‌کنم! 😋', 'squash'],
@@ -19197,46 +19313,144 @@ async function checkUpdate() {
 setTimeout(checkUpdate, 4000);
 setInterval(checkUpdate, 10 * 60 * 1000);
 
-/* ======================= v9: استوری کلیپ ۱ دقیقه‌ای (VIP) ======================= */
+/* ======================= v9: استوری اینستاگرامی + استوری کانال و گپ عمومی (سازنده) ======================= */
 let stories = {};
-const STORY_TTL = 12 * 3600 * 1000, STORY_MAX = 60, STORY_LIMIT = 18000000;   // ۱۲ ساعت؛ فایل روی Supabase Storage (حداکثر ~۱۱ مگابایت)
-const canStory = () => hasSub();  // استوری فقط با اشتراک
+const STORY_TTL = 12 * 3600 * 1000, STORY_MAX = 60, STORY_LIMIT = 18000000;
+const canStory = () => !!me;
+function openStoryTargetChooser() {
+  if (!me) return;
+  if (!isAdmin()) return storyModal('self');
+  document.querySelectorAll('.st-pick-ov').forEach(x => x.remove());
+  const ov = document.createElement('div');
+  ov.className = 'st-pick-ov';
+  ov.innerHTML = `<div class="st-pick-sh" role="dialog" aria-label="انتخاب مقصد استوری">
+    <div class="st-pick-hd"></div>
+    <h3>📸 کجا استوری بذاری؟</h3>
+    <p class="st-pick-sub">فقط تو (سازنده) می‌تونی برای کانال رسمی و گپ عمومی استوری بزاری</p>
+    <div class="st-pick-list">
+      <button type="button" class="st-pick-it self" data-stpick="self"><i>👤</i><span><b>استوری من</b><small>نمایش روی پروفایل و پستینو</small></span><em>‹</em></button>
+      <button type="button" class="st-pick-it ch" data-stpick="channel"><i>📢</i><span><b>کانال رسمی پرو چت</b><small>استوری رسمی کانال برای همه اعضا</small></span><em>‹</em></button>
+      <button type="button" class="st-pick-it pub" data-stpick="public"><i>🌐</i><span><b>گپ عمومی پرو چت</b><small>استوری بالای گپ عمومی برای همه</small></span><em>‹</em></button>
+    </div>
+    <button type="button" class="st-pick-cancel" data-stclose="1">بستن</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-stclose]')) close(); };
+  ov.querySelectorAll('[data-stpick]').forEach(b => b.onclick = () => {
+    const t = b.dataset.stpick;
+    close();
+    storyModal(t);
+  });
+}
 const storyFresh = s => !!s && !!s.at && Date.now() - s.at < STORY_TTL;
+const isRoomStoryId = id => id === 'room_channel' || id === 'room_public';
+const roomStoryTarget = id => id === 'room_channel' ? 'channel' : id === 'room_public' ? 'public' : '';
+function roomStoryObj(target) {
+  const r = rooms && rooms[target];
+  const s = r && r.story;
+  if (!s || !storyFresh(s)) return null;
+  const isCh = target === 'channel';
+  return Object.assign({}, s, {
+    uid: 'room_' + target,
+    roomId: target,
+    isRoomStory: true,
+    name: isCh ? 'کانال رسمی پرو چت' : 'گپ عمومی پرو چت',
+    photo: r.photo || (isCh ? CH_PHOTO : PUB_PHOTO)
+  });
+}
+function getStoryById(id) {
+  if (id === 'room_channel') return roomStoryObj('channel');
+  if (id === 'room_public') return roomStoryObj('public');
+  return storyFresh(stories[id]) ? stories[id] : null;
+}
+function allActiveStories() {
+  const out = [];
+  const ch = roomStoryObj('channel');
+  const pb = roomStoryObj('public');
+  const mine = me && storyFresh(stories[me.uid]) ? stories[me.uid] : null;
+  if (mine) out.push(mine);
+  if (ch) out.push(ch);
+  if (pb) out.push(pb);
+  const others = Object.values(stories)
+    .filter(s => storyFresh(s) && (!me || s.uid !== me.uid))
+    .sort((a, b) => (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at));
+  return out.concat(others);
+}
+function storyAvatarHtml(st) {
+  if (!st) return '';
+  if (st.isRoomStory) {
+    const isCh = st.roomId === 'channel';
+    const src = (rooms?.[st.roomId]?.photo) || st.photo || (isCh ? CH_PHOTO : PUB_PHOTO);
+    return `<img src="${esc(src)}" alt="">`;
+  }
+  const u = users[st.uid] || { name: st.name, uid: st.uid };
+  return avatarHtml(u);
+}
 function listenStories() {
   unsubStories?.();
   unsubStories = onSnapshot(collection(db, 'stories'), sn => {
     stories = {}; sn.forEach(d => stories[d.id] = d.data());
     if (me && stories[me.uid] && !storyFresh(stories[me.uid])) delStory(me.uid, true);
     storySweep(); renderStoryBar();
+    try { ptStoriesPaint(); } catch (_) {}
   }, () => {});
   setTimeout(renderStoryBar, 2500);
 }
 setInterval(() => { if (me) { renderStoryBar(); storySweep(); } }, 20000);
 function renderStoryBar() {
   const el = $('storyBar'); if (!el || !me) return;
-  const list = Object.values(stories).filter(storyFresh).sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at)));
-  const add = me ? '<button class="sitem" id="stAdd"><div class="sring add">＋</div><small>استوری من</small></button>' : '';
-  const items = list.map(st => { const u = users[st.uid] || { name: st.name, uid: st.uid };
-    const seen = st.uid !== me.uid && localStorage.getItem('sv_' + st.uid) === String(st.at);
-    return `<button class="sitem" data-st="${esc(st.uid)}"><div class="sring ${seen ? 'seen' : ''}"><div class="sav">${avatarHtml(u)}</div></div><small>${esc(st.uid === me.uid ? 'استوری من' : (u.name || st.name || ''))}</small></button>`; }).join('');
+  const list = allActiveStories();
+  const add = '<button class="sitem" id="stAdd" type="button"><div class="sring add"><span class="sring-in">' + avatarHtml(me) + '</span><i class="s-plus">＋</i></div><small>استوری جدید</small></button>';
+  const items = list.map(st => {
+    const u = st.isRoomStory ? null : (users[st.uid] || { name: st.name, uid: st.uid });
+    const own = !st.isRoomStory && st.uid === me.uid;
+    const seen = !own && localStorage.getItem('sv_' + st.uid) === String(st.at);
+    const ringCls = st.isRoomStory ? (st.roomId === 'channel' ? 'room-ch' : 'room-pub') : '';
+    const lbl = st.isRoomStory ? (st.roomId === 'channel' ? '📢 کانال رسمی' : '🌐 گپ عمومی') : (own ? 'استوری من' : (u.name || st.name || ''));
+    return `<button class="sitem ${ringCls}" data-st="${esc(st.uid)}" type="button"><div class="sring ${ringCls} ${seen ? 'seen' : ''}"><div class="sav">${storyAvatarHtml(st)}</div></div><small>${esc(lbl)}</small></button>`;
+  }).join('');
   el.innerHTML = (add || items) ? `<div class="srow">${add}${items}</div>` : '';
-  $('stAdd')?.addEventListener('click', storyModal);
+  $('stAdd')?.addEventListener('click', () => openStoryTargetChooser());
   el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => openStory(b.dataset.st));
   try { hubPaint(); } catch (_) {}
 }
 async function delStory(uid, silent) {
   try {
-    const cur = stories[uid], sp = cur?.sp;
-    for (const sub of (cur?.parts ? ['parts', 'views'] : ['views'])) {
-      const ps = await getDocs(collection(db, 'stories', uid, sub));
-      for (let i = 0; i < ps.docs.length; i += 400) { const b = writeBatch(db); ps.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+    if (isRoomStoryId(uid)) {
+      if (!isAdmin()) { if (!silent) toast('فقط سازنده می‌تواند استوری کانال یا گپ عمومی را حذف کند'); return; }
+      const target = roomStoryTarget(uid);
+      const cur = rooms?.[target]?.story;
+      try {
+        await updateDoc(doc(db, 'rooms', target), { story: deleteField() });
+      } catch (_) {
+        await setDoc(doc(db, 'rooms', target), { story: null }, { merge: true });
+      }
+      if (rooms && rooms[target]) delete rooms[target].story;
+      if (cur?.sp) {
+        const b = cur.bucket || 'stories';
+        supa.storage.from(b).remove([cur.sp]).then(() => {}, () => {});
+        if (b !== 'stories') supa.storage.from('stories').remove([cur.sp]).then(() => {}, () => {});
+      }
+      try { renderStoryBar(); renderList(); renderHeader(); ptStoriesPaint(); hubPaint(); } catch (_) {}
+      if (!silent) toast('استوری حذف شد');
+      return;
     }
+    const cur = stories[uid], sp = cur?.sp;
+    try {
+      for (const sub of (cur?.parts ? ['parts', 'views'] : ['views'])) {
+        const ps = await getDocs(collection(db, 'stories', uid, sub));
+        for (let i = 0; i < ps.docs.length; i += 400) { const b = writeBatch(db); ps.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+      }
+    } catch (_) {}
     await deleteDoc(doc(db, 'stories', uid));
+    delete stories[uid];
     if (sp) {
       const b = cur?.bucket || 'stories';
       supa.storage.from(b).remove([sp]).then(() => {}, () => {});
       if (b !== 'stories') supa.storage.from('stories').remove([sp]).then(() => {}, () => {});
     }
+    try { renderStoryBar(); ptStoriesPaint(); hubPaint(); } catch (_) {}
     if (!silent) toast('استوری حذف شد');
   } catch { if (!silent) toast('حذف نشد'); }
 }
@@ -19250,58 +19464,232 @@ async function storySweep() {
 }
 
 function storyVideoDuration(file) {
-  return new Promise((resolve, reject) => {
+  return new Promise(resolve => {
     const v = document.createElement('video');
     v.preload = 'metadata'; v.muted = true; v.playsInline = true;
-    const url = URL.createObjectURL(file);
+    let url = '';
+    try { url = URL.createObjectURL(file); } catch (_) { return resolve(30); }
     let settled = false;
-    const done = (d) => { if (settled) return; settled = true; URL.revokeObjectURL(url); resolve(d); };
-    v.onloadedmetadata = () => done(Math.min(STORY_MAX, v.duration || STORY_MAX));
-    v.onerror = () => { if (!settled) { settled = true; URL.revokeObjectURL(url); reject(new Error('meta')); } };
-    setTimeout(() => done(Math.min(STORY_MAX, v.duration || STORY_MAX)), 3000);
+    const done = d => {
+      if (settled) return; settled = true;
+      clearTimeout(tm);
+      try { v.removeAttribute('src'); v.load(); } catch (_) {}
+      try { URL.revokeObjectURL(url); } catch (_) {}
+      const n = Number(d);
+      resolve(Number.isFinite(n) && n > 0.5 ? Math.min(STORY_MAX, n) : 30);
+    };
+    const tm = setTimeout(() => done(v.duration), 1800);
+    v.onloadedmetadata = () => done(v.duration);
+    v.onerror = () => done(30);
     v.src = url;
   });
 }
-async function prepareStoryAsset(file, onProg, stopRef) {
-  if (!file) throw new Error('nofile');
-  if (String(file.type || '').startsWith('image/')) {
-    if (onProg) onProg(20);
-    const { blob, mime } = await shrinkImageBlob(file, 1080, 0.82);
-    if (onProg) onProg(100);
-    return { blob, mime: mime || 'image/jpeg', dur: 5, kind: 'image' };
-  }
-  if (file.size <= STORY_LIMIT) {
+function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, method = 'POST') {
+  return new Promise((resolve, reject) => {
+    if (stopRef && stopRef.abort) return reject(new Error('abort'));
+    const xhr = new XMLHttpRequest();
+    const safePath = String(sp).split('/').map(encodeURIComponent).join('/');
+    const endpoint = `${SUPABASE_URL}/storage/v1/object/${encodeURIComponent(bucket)}/${safePath}`;
+    let finished = false;
+    let stallTimer = null;
+    const resetStall = () => {
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(() => {
+        if (finished) return;
+        finished = true;
+        try { xhr.abort(); } catch (_) {}
+        reject(new Error('upload_timeout'));
+      }, 32000);
+    };
+    const cleanup = () => { clearTimeout(stallTimer); };
+    if (stopRef) {
+      stopRef.cancel = () => {
+        stopRef.abort = true;
+        if (!finished) {
+          finished = true;
+          cleanup();
+          try { xhr.abort(); } catch (_) {}
+          reject(new Error('abort'));
+        }
+      };
+    }
+    xhr.open(method, endpoint, true);
+    xhr.timeout = 90000;
+    xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + (token || SUPABASE_ANON_KEY));
+    xhr.setRequestHeader('x-upsert', 'true');
+    xhr.setRequestHeader('cache-control', '43200');
+    xhr.setRequestHeader('Content-Type', mime || 'application/octet-stream');
+    xhr.upload.onprogress = e => {
+      resetStall();
+      const tot = e.lengthComputable && e.total > 0 ? e.total : (blob.size || 1);
+      const pct = Math.min(99, Math.max(1, Math.round((e.loaded / tot) * 100)));
+      if (onBytes) onBytes(pct, e.loaded, tot);
+    };
+    xhr.onload = () => {
+      cleanup();
+      if (finished) return;
+      finished = true;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (onBytes) onBytes(100, blob.size, blob.size);
+        const pub = supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl;
+        return resolve({ url: pub, bucket });
+      }
+      let msg = 'upload_' + xhr.status;
+      try { const j = JSON.parse(xhr.responseText || '{}'); msg = j.message || j.error || msg; } catch (_) {}
+      const err = new Error(msg);
+      err.status = xhr.status;
+      reject(err);
+    };
+    xhr.onerror = () => { cleanup(); if (!finished) { finished = true; reject(new Error('network_upload')); } };
+    xhr.ontimeout = () => { cleanup(); if (!finished) { finished = true; reject(new Error('upload_timeout')); } };
+    xhr.onabort = () => { cleanup(); if (!finished) { finished = true; reject(new Error('abort')); } };
+    resetStall();
+    xhr.send(blob);
+  });
+}
+async function uploadStoryWithProgress(sp, blob, mime, onPct, stopRef) {
+  let token = SUPABASE_ANON_KEY;
+  try {
+    const { data } = await supa.auth.getSession();
+    if (data && data.session && data.session.access_token) token = data.session.access_token;
+  } catch (_) {}
+  let refreshed = false;
+  let lastErr = null;
+  for (const bucket of ['stories', 'postino', 'chat']) {
+    if (stopRef && stopRef.abort) throw new Error('abort');
     try {
-      const dur = await storyVideoDuration(file);
-      if (stopRef && stopRef.abort) throw new Error('abort');
-      if (onProg) onProg(100);
-      return { blob: file, mime: file.type || 'video/mp4', dur: Math.min(STORY_MAX, dur || STORY_MAX), kind: 'video' };
+      return await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'POST');
     } catch (e) {
       if (e && e.message === 'abort') throw e;
+      lastErr = e;
+      if ((e?.status === 401 || e?.status === 403) && !refreshed) {
+        refreshed = true;
+        try {
+          const rf = await supa.auth.refreshSession();
+          if (rf?.data?.session?.access_token) {
+            token = rf.data.session.access_token;
+            return await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'POST');
+          }
+        } catch (er) { lastErr = er; }
+      }
+      if (e?.status === 400 || e?.status === 405 || e?.status === 409) {
+        try {
+          return await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'PUT');
+        } catch (ep) {
+          if (ep && ep.message === 'abort') throw ep;
+          lastErr = ep;
+        }
+      }
+      // Fallback once via Supabase JS SDK with timeout guard
+      try {
+        if (stopRef && stopRef.abort) throw new Error('abort');
+        let simPct = 10;
+        const beat = setInterval(() => {
+          simPct = Math.min(90, simPct + 8);
+          if (onPct) onPct(simPct, Math.round((simPct / 100) * blob.size), blob.size);
+        }, 450);
+        try {
+          const up = await Promise.race([
+            supa.storage.from(bucket).upload(sp, blob, { contentType: mime, cacheControl: '43200', upsert: true }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('upload_timeout')), 35000))
+          ]);
+          if (stopRef && stopRef.abort) throw new Error('abort');
+          if (!up.error) {
+            if (onPct) onPct(100, blob.size, blob.size);
+            return { url: supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl, bucket };
+          }
+          lastErr = up.error;
+        } finally {
+          clearInterval(beat);
+        }
+      } catch (e2) {
+        if (e2 && e2.message === 'abort') throw e2;
+        lastErr = e2;
+      }
     }
   }
+  throw lastErr || new Error('upload');
+}
+async function prepareStoryAsset(file, onProg, stopRef) {
+  if (!file) throw new Error('nofile');
+  if (stopRef && stopRef.abort) throw new Error('abort');
+  const report = (p, lbl) => { if (onProg) onProg(Math.max(0, Math.min(100, Math.round(p))), lbl); };
+  if (String(file.type || '').startsWith('image/')) {
+    report(20, 'آماده‌سازی تصویر…');
+    await new Promise(r => requestAnimationFrame(r));
+    const { blob, mime } = await Promise.race([
+      shrinkImageBlob(file, 1080, 0.84),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('img_timeout')), 15000))
+    ]);
+    if (stopRef && stopRef.abort) throw new Error('abort');
+    if (!blob) throw new Error('img_empty');
+    report(100, 'تصویر آماده شد');
+    return { blob, mime: mime || 'image/jpeg', dur: 6, kind: 'image' };
+  }
+  if (file.size <= STORY_LIMIT) {
+    report(35, 'بررسی اطلاعات ویدیو…');
+    const dur = await storyVideoDuration(file);
+    if (stopRef && stopRef.abort) throw new Error('abort');
+    report(100, 'ویدیو آماده آپلود');
+    return { blob: file, mime: file.type || 'video/mp4', dur: Math.min(STORY_MAX, dur || 30), kind: 'video' };
+  }
+  report(12, 'فشرده‌سازی ویدیو حجیم…');
   const url = URL.createObjectURL(file);
   const v = document.createElement('video');
   v.src = url; v.muted = true; v.playsInline = true; v.preload = 'auto';
-  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; setTimeout(() => rej(new Error('load')), 12000); });
   try {
-    const r = await encodeStory(v, onProg, stopRef);
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('video_load_timeout')), 12000);
+      v.onloadeddata = () => { clearTimeout(t); res(); };
+      v.onerror = () => { clearTimeout(t); rej(new Error('video_load_err')); };
+    });
+    if (stopRef && stopRef.abort) throw new Error('abort');
+    const r = await encodeStory(v, p => report(15 + Math.round(p * 0.85), 'پردازش ویدیو…'), stopRef);
     return Object.assign({ kind: 'video' }, r);
-  } finally { URL.revokeObjectURL(url); }
+  } finally {
+    try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
+    try { URL.revokeObjectURL(url); } catch (_) {}
+  }
 }
 function encodeStory(v, onProg, stopRef) {
   return new Promise(async (resolve, reject) => {
+    let stallTimer = null, maxTimer = null, done = false, raf = 0, rec = null, ac = null;
+    const dur = Math.min(STORY_MAX, Number.isFinite(v.duration) && v.duration > 0 ? v.duration : STORY_MAX);
+    const abortNow = (err) => {
+      if (done) return; done = true;
+      clearInterval(stallTimer); clearTimeout(maxTimer); cancelAnimationFrame(raf);
+      try { v.pause(); } catch (_) {}
+      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (_) {}
+      try { if (ac && ac.close) ac.close(); } catch (_) {}
+      reject(err);
+    };
+    if (stopRef) {
+      stopRef.cancel = () => { stopRef.abort = true; abortNow(new Error('abort')); };
+    }
+    let lastPos = -1, stagnantTicks = 0;
+    stallTimer = setInterval(() => {
+      if (done) return;
+      if (stopRef && stopRef.abort) return abortNow(new Error('abort'));
+      const curT = v.currentTime || 0;
+      if (Math.abs(curT - lastPos) < 0.02) {
+        stagnantTicks++;
+        if (stagnantTicks >= 4) abortNow(new Error('encode_stall'));
+      } else {
+        lastPos = curT; stagnantTicks = 0;
+      }
+    }, 1100);
+    maxTimer = setTimeout(() => abortNow(new Error('encode_stall')), 55000);
     try {
       if (typeof v.captureStream === 'function' || typeof v.mozCaptureStream === 'function') {
         const cap = (v.captureStream || v.mozCaptureStream).call(v, 30);
         const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-        const rec = new MediaRecorder(cap, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 2500000, audioBitsPerSecond: 96000 }));
+        rec = new MediaRecorder(cap, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 2200000, audioBitsPerSecond: 96000 }));
         const ch = [];
         rec.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data); };
-        const dur = Math.min(STORY_MAX, v.duration || STORY_MAX);
-        let done = false;
-        const finish = () => { if (done) return; done = true; try { v.pause(); } catch (_) {} if (rec.state !== 'inactive') try { rec.stop(); } catch (_) {} };
+        const finish = () => { if (done) return; done = true; clearInterval(stallTimer); clearTimeout(maxTimer); try { v.pause(); } catch (_) {} if (rec.state !== 'inactive') try { rec.stop(); } catch (_) {} };
         rec.onstop = () => {
+          clearInterval(stallTimer); clearTimeout(maxTimer);
           if (stopRef && stopRef.abort) return reject(new Error('abort'));
           const base = (rec.mimeType || 'video/webm').split(';')[0];
           if (!ch.length) return reject(new Error('empty'));
@@ -19320,8 +19708,8 @@ function encodeStory(v, onProg, stopRef) {
         v.onended = finish;
         return;
       }
-      // fallback canvas
-      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ac = new AC();
       await ac.resume();
       const sc = Math.min(1, 720 / Math.max(v.videoWidth || 720, v.videoHeight || 720));
       const cv = document.createElement('canvas');
@@ -19335,12 +19723,17 @@ function encodeStory(v, onProg, stopRef) {
         stream = new MediaStream([].concat(cv.captureStream(30).getVideoTracks(), dest.stream.getAudioTracks()));
       } catch (_) { stream = cv.captureStream(30); }
       const mime = ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-      const rec = new MediaRecorder(stream, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 2000000, audioBitsPerSecond: 64000 }));
+      rec = new MediaRecorder(stream, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 1900000, audioBitsPerSecond: 64000 }));
       const ch = []; rec.ondataavailable = e => e.data.size && ch.push(e.data);
-      const dur = Math.min(STORY_MAX, v.duration || STORY_MAX);
-      let done = false, raf;
-      const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); try { v.pause(); } catch (_) {} if (rec.state !== 'inactive') rec.stop(); };
-      rec.onstop = () => { try { ac.close && ac.close(); } catch (_) {} if (stopRef && stopRef.abort) return reject(new Error('abort')); const base = (rec.mimeType || 'video/webm').split(';')[0]; resolve({ blob: new Blob(ch, { type: base }), dur, mime: base }); };
+      const finish = () => { if (done) return; done = true; clearInterval(stallTimer); clearTimeout(maxTimer); cancelAnimationFrame(raf); try { v.pause(); } catch (_) {} if (rec.state !== 'inactive') try { rec.stop(); } catch (_) {} };
+      rec.onstop = () => {
+        clearInterval(stallTimer); clearTimeout(maxTimer);
+        try { ac.close && ac.close(); } catch (_) {}
+        if (stopRef && stopRef.abort) return reject(new Error('abort'));
+        if (!ch.length) return reject(new Error('empty'));
+        const base = (rec.mimeType || 'video/webm').split(';')[0];
+        resolve({ blob: new Blob(ch, { type: base }), dur, mime: base });
+      };
       const draw = () => {
         if (done) return;
         try { cx.drawImage(v, 0, 0, cv.width, cv.height); } catch (_) {}
@@ -19349,7 +19742,7 @@ function encodeStory(v, onProg, stopRef) {
         raf = requestAnimationFrame(draw);
       };
       v.onended = finish; rec.start(250); await v.play(); draw();
-    } catch (e) { reject(e); }
+    } catch (e) { abortNow(e); }
   });
 }
 const IG_ST_BG = [
@@ -19374,8 +19767,10 @@ const IG_ST_STICKERS = [
   { id: 'music', ic: '🎵', lbl: 'در حال گوش‌دادن به موزیک' },
   { id: 'time', ic: '🕒', lbl: 'ساعت زنده' },
   { id: 'ask', ic: '💬', lbl: 'نظرت چیه؟ بهم بگو!' },
-  { id: 'game', ic: '🎨', lbl: 'پایه نقاشی هستی؟' }
+  { id: 'game', ic: '🎨', lbl: 'پایه نقاشی هستی؟' },
+  { id: 'hot', ic: '🔥', lbl: 'خبر و اعلان ویژه' }
 ];
+const IG_ST_COLORS = ['#ffffff', '#0f172a', '#fbbf24', '#f43f5e', '#a855f7', '#38bdf8', '#34d399', '#fb923c'];
 
 function igRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -19387,16 +19782,19 @@ function igRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function igWrapLines(ctx, text, maxW) {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const paras = String(text || '').split(/\n+/);
   const lines = [];
-  let cur = '';
-  for (const w of words) {
-    const nxt = cur ? cur + ' ' + w : w;
-    if (ctx.measureText(nxt).width > maxW && cur) { lines.push(cur); cur = w; }
-    else cur = nxt;
+  for (const para of paras) {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    let cur = '';
+    for (const w of words) {
+      const nxt = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(nxt).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = nxt;
+    }
+    if (cur) lines.push(cur);
   }
-  if (cur) lines.push(cur);
-  return lines.slice(0, 6);
+  return lines.slice(0, 7);
 }
 async function renderIgStoryCanvas(opts) {
   const W = 1080, H = 1920;
@@ -19414,17 +19812,17 @@ async function renderIgStoryCanvas(opts) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha = 0.17;
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(200, 320, 260, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(920, 1520, 320, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(210, 320, 270, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(910, 1520, 330, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     if (opts.mood) {
       ctx.save();
-      ctx.font = '140px sans-serif';
+      ctx.font = '148px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(opts.mood, W / 2, 430);
+      ctx.fillText(opts.mood, W / 2, 410);
       ctx.restore();
     }
   } else {
@@ -19446,31 +19844,52 @@ async function renderIgStoryCanvas(opts) {
 
   const txt = String(opts.overlayText || '').trim();
   if (txt) {
+    const fz = Math.max(38, Math.min(92, Number(opts.textSize) || 60));
+    const cx = Math.max(0.18, Math.min(0.82, Number(opts.textX ?? 0.5))) * W;
+    const cy = Math.max(0.14, Math.min(0.86, Number(opts.textY ?? (opts.mode === 'text' ? 0.50 : 0.48)))) * H;
     ctx.save();
     ctx.direction = 'rtl';
-    ctx.font = 'bold 62px Vazirmatn, Tahoma, sans-serif';
+    ctx.font = `900 ${fz}px Vazirmatn, Tahoma, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const lines = igWrapLines(ctx, txt, W - 180);
-    const lh = 84;
+    const lh = Math.round(fz * 1.38);
     const boxH = lines.length * lh + 56;
-    const boxW = Math.min(W - 110, Math.max(360, ...lines.map(l => ctx.measureText(l).width + 96)));
-    const cy = opts.textPos === 'top' ? 390 : opts.textPos === 'bottom' ? 1420 : (opts.mode === 'text' ? 920 : 960);
+    const boxW = Math.min(W - 110, Math.max(320, ...lines.map(l => ctx.measureText(l).width + 92)));
     if (opts.textStyle !== 'plain') {
-      igRoundedRect(ctx, (W - boxW) / 2, cy - boxH / 2, boxW, boxH, 38);
-      if (opts.textStyle === 'white') ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.save();
+      igRoundedRect(ctx, cx - boxW / 2, cy - boxH / 2, boxW, boxH, 38);
+      if (opts.textStyle === 'white') ctx.fillStyle = 'rgba(255,255,255,0.95)';
       else if (opts.textStyle === 'grad') {
-        const tg = ctx.createLinearGradient((W - boxW) / 2, cy, (W + boxW) / 2, cy);
+        const tg = ctx.createLinearGradient(cx - boxW / 2, cy, cx + boxW / 2, cy);
         tg.addColorStop(0, '#ec4899'); tg.addColorStop(1, '#8b5cf6');
         ctx.fillStyle = tg;
-      } else ctx.fillStyle = 'rgba(10,14,26,0.72)';
+      } else if (opts.textStyle === 'neon') {
+        ctx.fillStyle = 'rgba(14,8,34,0.82)';
+        ctx.shadowColor = opts.textColor || '#a855f7';
+        ctx.shadowBlur = 32;
+      } else {
+        ctx.fillStyle = 'rgba(10,14,26,0.74)';
+      }
       ctx.fill();
+      if (opts.textStyle === 'neon') {
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = opts.textColor || '#c084fc';
+        ctx.stroke();
+      } else if (opts.textStyle === 'glass') {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.fillStyle = opts.textStyle === 'white' ? '#0f172a' : '#ffffff';
-    ctx.shadowColor = opts.textStyle === 'plain' ? 'rgba(0,0,0,0.65)' : 'transparent';
-    ctx.shadowBlur = opts.textStyle === 'plain' ? 16 : 0;
+    ctx.fillStyle = opts.textStyle === 'white'
+      ? (opts.textColor && opts.textColor !== '#ffffff' ? opts.textColor : '#0f172a')
+      : (opts.textColor || '#ffffff');
+    ctx.shadowColor = opts.textStyle === 'plain' ? 'rgba(0,0,0,0.72)' : (opts.textStyle === 'neon' ? (opts.textColor || '#c084fc') : 'transparent');
+    ctx.shadowBlur = opts.textStyle === 'plain' ? 18 : (opts.textStyle === 'neon' ? 16 : 0);
     const startY = cy - ((lines.length - 1) * lh) / 2;
-    lines.forEach((l, i) => ctx.fillText(l, W / 2, startY + i * lh));
+    lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lh));
     ctx.restore();
   }
 
@@ -19478,237 +19897,456 @@ async function renderIgStoryCanvas(opts) {
     const stObj = IG_ST_STICKERS.find(s => s.id === opts.sticker);
     const nowTime = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
     const label = opts.sticker === 'time' ? `🕒 ${nowTime}` : `${stObj?.ic || '✨'} ${opts.stickerText || stObj?.lbl || ''}`;
+    const sx = Math.max(0.20, Math.min(0.80, Number(opts.stkX ?? 0.5))) * W;
+    const sy = Math.max(0.15, Math.min(0.88, Number(opts.stkY ?? 0.78))) * H;
     ctx.save();
     ctx.direction = 'rtl';
     ctx.font = 'bold 42px Vazirmatn, Tahoma, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const sw = Math.min(W - 140, ctx.measureText(label).width + 90);
-    const sy = opts.mode === 'text' ? 1320 : 1490;
-    igRoundedRect(ctx, (W - sw) / 2, sy - 48, sw, 96, 48);
-    ctx.fillStyle = 'rgba(255,255,255,0.94)';
-    ctx.shadowColor = 'rgba(0,0,0,0.28)';
+    const sw = Math.min(W - 130, ctx.measureText(label).width + 92);
+    igRoundedRect(ctx, sx - sw / 2, sy - 48, sw, 96, 48);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.shadowColor = 'rgba(0,0,0,0.32)';
     ctx.shadowBlur = 24;
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#111827';
-    ctx.fillText(label, W / 2, sy);
+    ctx.fillText(label, sx, sy);
     ctx.restore();
   }
 
-  const blob = await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('canvas')), 'image/jpeg', 0.88));
+  const blob = await Promise.race([
+    new Promise((res, rej) => {
+      try {
+        cv.toBlob(b => {
+          if (b) return res(b);
+          try {
+            const du = cv.toDataURL('image/jpeg', 0.88);
+            const parts = du.split(','), bin = atob(parts[1]), u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            res(new Blob([u8], { type: 'image/jpeg' }));
+          } catch (e2) { rej(e2); }
+        }, 'image/jpeg', 0.88);
+      } catch (e) { rej(e); }
+    }),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('canvas_timeout')), 14000))
+  ]);
   return { blob, mime: 'image/jpeg', dur: 6, kind: 'image' };
 }
 
-function storyModal() {
-  if (!subGate('گذاشتن استوری')) return;
-  const st = { abort: false, mode: 'media', bg: 'sunset', filter: 'none', textStyle: 'glass', textPos: 'mid', sticker: 'none', mood: '✨', imgUrl: null, imgEl: null, file: null, isVid: false, muted: false };
-  openModal(`<div class="ig-st-studio">
-    <div class="ig-st-top">
-      <h3>✨ استودیو استوری اینستاگرامی</h3>
-      <small>عکس، ویدیو یا استوری متنی با فیلتر، استیکر و ۱۲ ساعت نمایش زنده</small>
-    </div>
-    <div class="ig-st-tabs">
-      <button type="button" class="on" data-igtab="media">📸 عکس / ویدیو</button>
-      <button type="button" data-igtab="text">Aa استوری متنی</button>
-    </div>
+function storyModal(defaultTarget = 'self') {
+  const adm = isAdmin();
+  let reqTarget = (defaultTarget === 'channel' || defaultTarget === 'public') ? defaultTarget : 'self';
+  if ((reqTarget === 'channel' || reqTarget === 'public') && !adm) {
+    toast('فقط سازنده می‌تواند برای کانال یا گپ عمومی استوری بگذارد');
+    reqTarget = 'self';
+  }
+  if (!me) { toast('اول وارد حسابت شو'); return; }
 
-    <div id="igMediaPickWrap">
-      <label class="ig-st-drop" for="fileStory">
-        <span>📸</span>
-        <b>انتخاب عکس یا ویدیو از گالری</b>
-        <small>ویدیو تا ۶۰ ثانیه · همراه با فیلتر و استیکر</small>
-      </label>
-    </div>
+  try { closeModal(); } catch (_) {}
+  $('igFullStudio')?.remove();
 
-    <div id="igStudioStage" class="hidden">
-      <div class="ig-st-canvas-wrap">
-        <div class="ig-st-stage" id="igStStage">
-          <div class="ig-st-bg" id="igStBg"></div>
-          <img id="igStImg" class="hidden" alt="">
-          <video id="igStVid" class="hidden" playsinline muted loop autoplay></video>
-          <div id="igStMood" class="ig-st-mood hidden"></div>
-          <div id="igStOverlay" class="ig-st-overlay hidden"></div>
-          <div id="igStSticker" class="ig-st-sticker hidden"></div>
-        </div>
+  const st = {
+    abort: false, cancel: null, publishing: false,
+    target: reqTarget, mode: 'media', bg: 'sunset', filter: 'none',
+    textStyle: 'glass', textColor: '#ffffff', textSize: 60,
+    textX: 0.5, textY: 0.48,
+    sticker: 'none', stkX: 0.5, stkY: 0.78,
+    mood: '✨', imgUrl: null, imgEl: null, file: null, isVid: false, muted: true,
+    tray: 'text'
+  };
+
+  const fmtMb = b => ((b || 0) / 1048576).toFixed(1);
+  const root = document.createElement('div');
+  root.id = 'igFullStudio';
+  root.className = 'ig-fs-wrap';
+  root.innerHTML = `
+    <div class="ig-fs-top">
+      <button type="button" class="ig-fs-x" id="sClose" aria-label="بستن">✕</button>
+      <div class="ig-fs-dests" id="igDests">
+        <button type="button" class="ig-dest ${st.target === 'self' ? 'on' : ''}" data-dest="self">👤 استوری من</button>
+        ${adm ? `<button type="button" class="ig-dest ch ${st.target === 'channel' ? 'on' : ''}" data-dest="channel">📢 کانال رسمی</button>
+        <button type="button" class="ig-dest pub ${st.target === 'public' ? 'on' : ''}" data-dest="public">🌐 گپ عمومی</button>` : ''}
       </div>
+      <div class="ig-fs-toptools">
+        <button type="button" class="ig-tbtn ${st.mode === 'media' ? 'on' : ''}" data-igtab="media" title="رسانه">📸</button>
+        <button type="button" class="ig-tbtn ${st.mode === 'text' ? 'on' : ''}" data-igtab="text" title="متن">Aa</button>
+      </div>
+    </div>
 
-      <div class="ig-st-tools">
-        <div id="igBgRow" class="hidden">
-          <div class="ig-st-lbl">🎨 پس‌زمینه استوری</div>
-          <div class="ig-st-pills">${IG_ST_BG.map((b, i) => `<button type="button" class="ig-bg-dot ${i === 0 ? 'on' : ''}" data-igbg="${b.id}" style="background:linear-gradient(135deg,${b.a},${b.b},${b.c})" title="${b.name}"></button>`).join('')}</div>
-          <div class="ig-st-lbl" style="margin-top:8px">😊 ایموجی حال‌وهوا</div>
-          <div class="ig-st-pills">${['', '✨', '❤️', '🔥', '👑', '🎨', '😂', '🌙', '🎧'].map((m, i) => `<button type="button" class="ig-chip ${i === 1 ? 'on' : ''}" data-igmood="${m}">${m || 'هیچی'}</button>`).join('')}</div>
-        </div>
-
-        <div id="igFilterRow" class="hidden">
-          <div class="ig-st-lbl">✨ فیلتر رنگی</div>
-          <div class="ig-st-pills">${IG_ST_FILTERS.map((f, i) => `<button type="button" class="ig-chip ${i === 0 ? 'on' : ''}" data-igflt="${f.id}">${f.n}</button>`).join('')}</div>
-        </div>
-
-        <div id="igTextTools">
-          <div class="ig-st-lbl">Aa متن روی استوری</div>
-          <input id="igOverlayIn" class="ig-st-in" maxlength="70" placeholder="متن دلخواهت رو بنویس…">
-          <div class="ig-st-pills" style="margin-top:6px">
-            <button type="button" class="ig-chip on" data-igstyle="glass">شیشه‌ای</button>
-            <button type="button" class="ig-chip" data-igstyle="white">کپسولی</button>
-            <button type="button" class="ig-chip" data-igstyle="grad">گرادیانت</button>
-            <button type="button" class="ig-chip" data-igstyle="plain">ساده</button>
-            <button type="button" class="ig-chip" data-igpos="top">بالا</button>
-            <button type="button" class="ig-chip on" data-igpos="mid">وسط</button>
-            <button type="button" class="ig-chip" data-igpos="bottom">پایین</button>
+    <div class="ig-fs-stage-area">
+      <div class="ig-fs-stage" id="igStStage">
+        <div class="ig-st-bg" id="igStBg"></div>
+        <img id="igStImg" class="hidden" alt="">
+        <video id="igStVid" class="hidden" playsinline muted loop autoplay></video>
+        <div id="igStEmpty" class="ig-fs-empty">
+          <div class="ig-fs-empty-ic">✨</div>
+          <b>استوری جدید بساز</b>
+          <small>عکس یا ویدیو تا ۶۰ ثانیه انتخاب کن، یا همینجا استوری متنی بساز</small>
+          <div class="ig-fs-empty-btns">
+            <label class="ig-fs-pickpri" for="fileStory">📸 انتخاب عکس یا ویدیو</label>
+            <button type="button" class="ig-fs-picksec" id="igSwitchText">Aa استوری متنی</button>
           </div>
         </div>
+        <button type="button" id="igVidMute" class="ig-fs-mute hidden" aria-label="صدا">🔇</button>
+        <div id="igStSnapV" class="ig-snap-v hidden"></div>
+        <div id="igStSnapH" class="ig-snap-h hidden"></div>
+        <div id="igStMood" class="ig-st-mood hidden"></div>
+        <div id="igStOverlay" class="ig-st-overlay ig-drag hidden"></div>
+        <div id="igStSticker" class="ig-st-sticker ig-drag hidden"></div>
 
-        <div id="igStickerTools">
-          <div class="ig-st-lbl">🏷 برچسب و استیکر</div>
-          <div class="ig-st-pills">${IG_ST_STICKERS.map((s, i) => `<button type="button" class="ig-chip ${i === 0 ? 'on' : ''}" data-igstk="${s.id}">${s.ic} ${s.id === 'none' ? 'هیچی' : s.id === 'loc' ? 'مکان' : s.id === 'music' ? 'موزیک' : s.id === 'time' ? 'ساعت' : s.id === 'ask' ? 'نظر' : 'بازی'}</button>`).join('')}</div>
-          <input id="igStkIn" class="ig-st-in hidden" maxlength="32" placeholder="متن برچسب (مثلاً نام شهر یا آهنگ)…">
+        <div id="igStProgHud" class="ig-prog-hud hidden">
+          <div class="ig-prog-card">
+            <div class="ig-prog-ring">
+              <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="tr"/><circle cx="32" cy="32" r="27" class="fl" id="sProgArc"/></svg>
+              <b id="sProgPct">۰٪</b>
+            </div>
+            <div class="ig-prog-meta">
+              <strong id="sProgTitle">در حال آماده‌سازی…</strong>
+              <small id="sProgSub">لطفاً صبر کن</small>
+              <div class="ig-prog-bar"><i id="sProgFill"></i></div>
+            </div>
+            <button type="button" class="ig-prog-cancel" id="sCancelUp">✕ لغو</button>
+          </div>
         </div>
-
-        <div class="field" style="text-align:start;margin-top:8px">
-          <label>کپشن زیر استوری (اختیاری)</label>
-          <input id="sCap" maxlength="80" placeholder="توضیح کوتاه یا هشتگ…">
-        </div>
-        <div class="lvl" id="sProg" style="display:none"><i style="width:0"></i></div>
       </div>
-
-      <button class="btn ig-st-pub" id="sGo" type="button">🚀 انتشار استوری</button>
     </div>
 
-    <div class="acts2" style="margin-top:8px"><button class="btn ghost" id="sClose" type="button">بستن</button></div>
-  </div>`);
+    <div class="ig-fs-dock">
+      <div class="ig-dock-tabs">
+        <label class="ig-dtab" for="fileStory">🖼 گالری</label>
+        <button type="button" class="ig-dtab on" data-tray="text">Aa متن</button>
+        <button type="button" class="ig-dtab" data-tray="look">🎨 فیلتر و رنگ</button>
+        <button type="button" class="ig-dtab" data-tray="stk">🏷 برچسب</button>
+      </div>
+
+      <div class="ig-tray" data-traypanel="text">
+        <div class="ig-tx-row">
+          <input id="igOverlayIn" class="ig-st-in" maxlength="90" placeholder="متن روی استوری رو بنویس (قابل جابه‌جایی روی صفحه)…">
+          <button type="button" class="ig-mini-rst" id="igRstPos" title="بازگردانی وسط">⌖</button>
+        </div>
+        <div class="ig-st-pills" style="margin-top:6px">
+          <button type="button" class="ig-chip on" data-igstyle="glass">شیشه‌ای</button>
+          <button type="button" class="ig-chip" data-igstyle="white">کپسولی</button>
+          <button type="button" class="ig-chip" data-igstyle="grad">گرادیانت</button>
+          <button type="button" class="ig-chip" data-igstyle="neon">نئون</button>
+          <button type="button" class="ig-chip" data-igstyle="plain">ساده</button>
+        </div>
+        <div class="ig-col-size">
+          <div class="ig-swatches">${IG_ST_COLORS.map((c, i) => `<button type="button" class="ig-sw ${i === 0 ? 'on' : ''}" data-igcol="${c}" style="background:${c}" aria-label="رنگ"></button>`).join('')}</div>
+          <label class="ig-sz-lbl"><span>اندازه</span><input type="range" id="igTxtSz" min="40" max="86" value="60"></label>
+        </div>
+      </div>
+
+      <div class="ig-tray hidden" data-traypanel="look">
+        <div id="igBgRow" class="hidden">
+          <div class="ig-st-pills">${IG_ST_BG.map((b, i) => `<button type="button" class="ig-bg-dot ${i === 0 ? 'on' : ''}" data-igbg="${b.id}" style="background:linear-gradient(135deg,${b.a},${b.b},${b.c})" title="${b.name}"></button>`).join('')}</div>
+          <div class="ig-st-pills" style="margin-top:7px">${['', '✨', '❤️', '🔥', '👑', '🎨', '😂', '🌙', '🎧', '📣'].map((m, i) => `<button type="button" class="ig-chip ${i === 1 ? 'on' : ''}" data-igmood="${m}">${m || 'هیچی'}</button>`).join('')}</div>
+        </div>
+        <div id="igFilterRow" class="hidden">
+          <div class="ig-st-pills">${IG_ST_FILTERS.map((f, i) => `<button type="button" class="ig-chip ${i === 0 ? 'on' : ''}" data-igflt="${f.id}">${f.n}</button>`).join('')}</div>
+        </div>
+        <div id="igLookHint" class="ig-st-lbl" style="display:none;padding:4px 0">برای فیلتر رنگی عکس انتخاب کن یا حالت متنی (Aa) رو بزن ✨</div>
+      </div>
+
+      <div class="ig-tray hidden" data-traypanel="stk">
+        <div class="ig-st-pills">${IG_ST_STICKERS.map((s, i) => `<button type="button" class="ig-chip ${i === 0 ? 'on' : ''}" data-igstk="${s.id}">${s.ic} ${s.id === 'none' ? 'هیچی' : s.id === 'loc' ? 'مکان' : s.id === 'music' ? 'موزیک' : s.id === 'time' ? 'ساعت' : s.id === 'ask' ? 'نظر' : s.id === 'hot' ? 'اعلان' : 'بازی'}</button>`).join('')}</div>
+        <input id="igStkIn" class="ig-st-in hidden" style="margin-top:6px" maxlength="32" placeholder="متن دلخواه برچسب (مثلاً اسم شهر یا آهنگ)…">
+      </div>
+
+      <div class="ig-fs-pubrow">
+        <input id="sCap" class="ig-st-in" maxlength="80" placeholder="کپشن زیر استوری (اختیاری)…">
+        <button class="btn ig-st-pub" id="sGo" type="button">🚀 انتشار استوری</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(root);
+
+  const q = sel => root.querySelector(sel);
+  const qAll = sel => root.querySelectorAll(sel);
+
+  const updatePubBtn = () => {
+    const b = q('#sGo'); if (!b || st.publishing) return;
+    b.textContent = st.target === 'channel'
+      ? '📢 انتشار در کانال'
+      : st.target === 'public'
+        ? '🌐 انتشار در گپ عمومی'
+        : '🚀 انتشار استوری';
+  };
+
+  const setProgressHud = (show, pct = 0, title = '', sub = '') => {
+    const hud = q('#igStProgHud');
+    if (!hud) return;
+    hud.classList.toggle('hidden', !show);
+    if (!show) return;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    const arc = q('#sProgArc');
+    if (arc) {
+      const circ = 2 * Math.PI * 27;
+      arc.style.strokeDasharray = circ.toFixed(1);
+      arc.style.strokeDashoffset = (circ * (1 - clamped / 100)).toFixed(1);
+    }
+    if (q('#sProgPct')) q('#sProgPct').textContent = fa(clamped) + '٪';
+    if (q('#sProgFill')) q('#sProgFill').style.width = clamped + '%';
+    if (title && q('#sProgTitle')) q('#sProgTitle').textContent = title;
+    if (q('#sProgSub')) q('#sProgSub').textContent = sub || '';
+  };
 
   const paintStage = () => {
-    const stage = $('igStStage'); if (!stage) return;
-    const bgEl = $('igStBg'), imgEl = $('igStImg'), vidEl = $('igStVid');
-    const moodEl = $('igStMood'), ovEl = $('igStOverlay'), stkEl = $('igStSticker');
+    const bgEl = q('#igStBg'), imgEl = q('#igStImg'), vidEl = q('#igStVid'), emptyEl = q('#igStEmpty');
+    const moodEl = q('#igStMood'), ovEl = q('#igStOverlay'), stkEl = q('#igStSticker'), muteBtn = q('#igVidMute');
     const flt = (IG_ST_FILTERS.find(x => x.id === st.filter) || IG_ST_FILTERS[0]).css;
     const bg = IG_ST_BG.find(x => x.id === st.bg) || IG_ST_BG[0];
+
+    qAll('[data-igtab]').forEach(x => x.classList.toggle('on', x.dataset.igtab === st.mode));
 
     if (st.mode === 'text') {
       bgEl.style.background = `linear-gradient(155deg,${bg.a},${bg.b},${bg.c})`;
       bgEl.classList.remove('hidden'); imgEl.classList.add('hidden'); vidEl.classList.add('hidden');
-      $('igBgRow').classList.remove('hidden'); $('igFilterRow').classList.add('hidden');
-      $('igMediaPickWrap').classList.add('hidden'); $('igStudioStage').classList.remove('hidden');
+      emptyEl.classList.add('hidden'); muteBtn.classList.add('hidden');
+      q('#igBgRow')?.classList.remove('hidden');
+      q('#igFilterRow')?.classList.add('hidden');
+      if (q('#igLookHint')) q('#igLookHint').style.display = 'none';
       moodEl.textContent = st.mood || '';
       moodEl.classList.toggle('hidden', !st.mood);
     } else {
-      bgEl.classList.add('hidden'); moodEl.classList.add('hidden'); $('igBgRow').classList.add('hidden');
+      bgEl.classList.add('hidden'); moodEl.classList.add('hidden');
+      q('#igBgRow')?.classList.add('hidden');
       if (!st.file) {
-        $('igMediaPickWrap').classList.remove('hidden'); $('igStudioStage').classList.add('hidden');
-        return;
-      }
-      $('igMediaPickWrap').classList.remove('hidden'); $('igStudioStage').classList.remove('hidden');
-      if (st.isVid) {
-        imgEl.classList.add('hidden'); vidEl.classList.remove('hidden');
-        vidEl.style.filter = flt;
-        $('igFilterRow').classList.add('hidden');
+        emptyEl.classList.remove('hidden'); imgEl.classList.add('hidden'); vidEl.classList.add('hidden');
+        muteBtn.classList.add('hidden');
+        q('#igFilterRow')?.classList.add('hidden');
+        if (q('#igLookHint')) q('#igLookHint').style.display = 'block';
       } else {
-        vidEl.classList.add('hidden'); imgEl.classList.remove('hidden');
-        imgEl.style.filter = flt;
-        $('igFilterRow').classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+        if (q('#igLookHint')) q('#igLookHint').style.display = 'none';
+        if (st.isVid) {
+          imgEl.classList.add('hidden'); vidEl.classList.remove('hidden');
+          muteBtn.classList.remove('hidden');
+          muteBtn.textContent = st.muted ? '🔇' : '🔊';
+          vidEl.muted = st.muted;
+          vidEl.style.filter = flt;
+          q('#igFilterRow')?.classList.add('hidden');
+          if (q('#igLookHint')) {
+            q('#igLookHint').style.display = 'block';
+            q('#igLookHint').textContent = `🎬 ویدیو آماده است (${fmtMb(st.file.size)} MB)`;
+          }
+        } else {
+          vidEl.classList.add('hidden'); imgEl.classList.remove('hidden');
+          muteBtn.classList.add('hidden');
+          imgEl.style.filter = flt;
+          q('#igFilterRow')?.classList.remove('hidden');
+        }
       }
     }
 
-    const tx = ($('igOverlayIn')?.value || '').trim();
+    const tx = (q('#igOverlayIn')?.value || '').trim();
     ovEl.textContent = tx;
-    ovEl.className = `ig-st-overlay pos-${st.textPos} st-${st.textStyle}${tx ? '' : ' hidden'}`;
+    ovEl.className = `ig-st-overlay ig-drag st-${st.textStyle}${tx ? '' : ' hidden'}`;
+    ovEl.style.left = (st.textX * 100).toFixed(2) + '%';
+    ovEl.style.top = (st.textY * 100).toFixed(2) + '%';
+    ovEl.style.fontSize = Math.round(st.textSize * 0.27) + 'px';
+    ovEl.style.color = st.textStyle === 'white'
+      ? (st.textColor !== '#ffffff' ? st.textColor : '#0f172a')
+      : st.textColor;
+    if (st.textStyle === 'neon') {
+      ovEl.style.borderColor = st.textColor;
+      ovEl.style.boxShadow = `0 0 18px ${st.textColor}`;
+    } else {
+      ovEl.style.borderColor = '';
+      ovEl.style.boxShadow = '';
+    }
 
     const stkObj = IG_ST_STICKERS.find(x => x.id === st.sticker);
     if (st.sticker !== 'none' && stkObj) {
       const nowTime = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-      const custom = ($('igStkIn')?.value || '').trim();
+      const custom = (q('#igStkIn')?.value || '').trim();
       stkEl.textContent = st.sticker === 'time' ? `🕒 ${nowTime}` : `${stkObj.ic} ${custom || stkObj.lbl}`;
+      stkEl.style.left = (st.stkX * 100).toFixed(2) + '%';
+      stkEl.style.top = (st.stkY * 100).toFixed(2) + '%';
       stkEl.classList.remove('hidden');
     } else {
       stkEl.classList.add('hidden');
     }
+    updatePubBtn();
   };
 
-  $('sClose').onclick = () => {
+  // Drag handler for Text & Sticker layers inside 9:16 Stage
+  const bindDrag = (el, getPos, setPos) => {
+    if (!el) return;
+    let sx = 0, sy = 0, ox = 0.5, oy = 0.5, rect = null, dragging = false;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      const stage = q('#igStStage'); if (!stage) return;
+      rect = stage.getBoundingClientRect();
+      sx = e.clientX; sy = e.clientY;
+      const cur = getPos(); ox = cur.x; oy = cur.y;
+      dragging = true;
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (!dragging || !rect || !rect.width || !rect.height) return;
+      let nx = Math.max(0.14, Math.min(0.86, ox + (e.clientX - sx) / rect.width));
+      let ny = Math.max(0.12, Math.min(0.88, oy + (e.clientY - sy) / rect.height));
+      const snapX = Math.abs(nx - 0.5) < 0.035;
+      const snapY = Math.abs(ny - 0.5) < 0.035;
+      if (snapX) nx = 0.5;
+      if (snapY) ny = 0.5;
+      q('#igStSnapV')?.classList.toggle('hidden', !snapX);
+      q('#igStSnapH')?.classList.toggle('hidden', !snapY);
+      setPos(nx, ny);
+      el.style.left = (nx * 100).toFixed(2) + '%';
+      el.style.top = (ny * 100).toFixed(2) + '%';
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      q('#igStSnapV')?.classList.add('hidden');
+      q('#igStSnapH')?.classList.add('hidden');
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  };
+  bindDrag(q('#igStOverlay'), () => ({ x: st.textX, y: st.textY }), (x, y) => { st.textX = x; st.textY = y; });
+  bindDrag(q('#igStSticker'), () => ({ x: st.stkX, y: st.stkY }), (x, y) => { st.stkX = x; st.stkY = y; });
+
+  const closeStudio = () => {
     st.abort = true;
+    try { st.cancel && st.cancel(); } catch (_) {}
+    try { q('#igStVid')?.pause(); } catch (_) {}
     if (st.imgUrl) { try { URL.revokeObjectURL(st.imgUrl); } catch (_) {} }
-    closeModal();
+    document.removeEventListener('keydown', escClose);
+    root.remove();
   };
+  const escClose = e => { if (e.key === 'Escape') closeStudio(); };
+  document.addEventListener('keydown', escClose);
 
-  $('modalCard').querySelectorAll('[data-igtab]').forEach(b => b.onclick = () => {
+  q('#sClose').onclick = closeStudio;
+  q('#igSwitchText').onclick = () => {
+    st.mode = 'text';
+    paintStage();
+    q('[data-tray="text"]')?.click();
+    setTimeout(() => q('#igOverlayIn')?.focus(), 80);
+  };
+  q('#igVidMute').onclick = () => { st.muted = !st.muted; paintStage(); };
+  q('#igRstPos').onclick = () => { st.textX = 0.5; st.textY = 0.48; st.stkX = 0.5; st.stkY = 0.78; paintStage(); toast('موقعیت وسط تنظیم شد'); };
+
+  qAll('[data-dest]').forEach(b => b.onclick = () => {
+    if (st.publishing) return;
+    const d = b.dataset.dest;
+    if ((d === 'channel' || d === 'public') && !isAdmin()) return toast('فقط سازنده اجازه دارد');
+    st.target = d;
+    qAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b));
+    updatePubBtn();
+  });
+
+  qAll('[data-tray]').forEach(b => b.onclick = () => {
+    st.tray = b.dataset.tray;
+    qAll('[data-tray]').forEach(x => x.classList.toggle('on', x === b));
+    qAll('[data-traypanel]').forEach(p => p.classList.toggle('hidden', p.dataset.traypanel !== st.tray));
+  });
+
+  qAll('[data-igtab]').forEach(b => b.onclick = () => {
     st.mode = b.dataset.igtab;
-    $('modalCard').querySelectorAll('[data-igtab]').forEach(x => x.classList.toggle('on', x === b));
     paintStage();
+    if (st.mode === 'text' && st.tray === 'text') q('[data-tray="look"]')?.click();
   });
-  $('modalCard').querySelectorAll('[data-igbg]').forEach(b => b.onclick = () => {
+  qAll('[data-igbg]').forEach(b => b.onclick = () => {
     st.bg = b.dataset.igbg;
-    $('modalCard').querySelectorAll('[data-igbg]').forEach(x => x.classList.toggle('on', x === b));
+    qAll('[data-igbg]').forEach(x => x.classList.toggle('on', x === b));
     paintStage();
   });
-  $('modalCard').querySelectorAll('[data-igmood]').forEach(b => b.onclick = () => {
+  qAll('[data-igmood]').forEach(b => b.onclick = () => {
     st.mood = b.dataset.igmood;
-    $('modalCard').querySelectorAll('[data-igmood]').forEach(x => x.classList.toggle('on', x === b));
+    qAll('[data-igmood]').forEach(x => x.classList.toggle('on', x === b));
     paintStage();
   });
-  $('modalCard').querySelectorAll('[data-igflt]').forEach(b => b.onclick = () => {
+  qAll('[data-igflt]').forEach(b => b.onclick = () => {
     st.filter = b.dataset.igflt;
-    $('modalCard').querySelectorAll('[data-igflt]').forEach(x => x.classList.toggle('on', x === b));
+    qAll('[data-igflt]').forEach(x => x.classList.toggle('on', x === b));
     paintStage();
   });
-  $('modalCard').querySelectorAll('[data-igstyle]').forEach(b => b.onclick = () => {
+  qAll('[data-igstyle]').forEach(b => b.onclick = () => {
     st.textStyle = b.dataset.igstyle;
-    $('modalCard').querySelectorAll('[data-igstyle]').forEach(x => x.classList.toggle('on', x === b));
+    qAll('[data-igstyle]').forEach(x => x.classList.toggle('on', x === b));
     paintStage();
   });
-  $('modalCard').querySelectorAll('[data-igpos]').forEach(b => b.onclick = () => {
-    st.textPos = b.dataset.igpos;
-    $('modalCard').querySelectorAll('[data-igpos]').forEach(x => x.classList.toggle('on', x === b));
+  qAll('[data-igcol]').forEach(b => b.onclick = () => {
+    st.textColor = b.dataset.igcol;
+    qAll('[data-igcol]').forEach(x => x.classList.toggle('on', x === b));
     paintStage();
   });
-  $('modalCard').querySelectorAll('[data-igstk]').forEach(b => b.onclick = () => {
+  q('#igTxtSz')?.addEventListener('input', e => {
+    st.textSize = +e.target.value || 60;
+    paintStage();
+  });
+  qAll('[data-igstk]').forEach(b => b.onclick = () => {
     st.sticker = b.dataset.igstk;
-    $('modalCard').querySelectorAll('[data-igstk]').forEach(x => x.classList.toggle('on', x === b));
-    $('igStkIn')?.classList.toggle('hidden', st.sticker === 'none' || st.sticker === 'time');
+    qAll('[data-igstk]').forEach(x => x.classList.toggle('on', x === b));
+    q('#igStkIn')?.classList.toggle('hidden', st.sticker === 'none' || st.sticker === 'time');
     paintStage();
   });
-  $('igOverlayIn')?.addEventListener('input', paintStage);
-  $('igStkIn')?.addEventListener('input', paintStage);
+  q('#igOverlayIn')?.addEventListener('input', paintStage);
+  q('#igStkIn')?.addEventListener('input', paintStage);
+
+  q('#sCancelUp').onclick = () => {
+    st.abort = true;
+    try { st.cancel && st.cancel(); } catch (_) {}
+    setProgressHud(false);
+    st.publishing = false;
+    q('#sGo').disabled = false;
+    updatePubBtn();
+    toast('آپلود استوری لغو شد');
+  };
 
   $('fileStory').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    const isImg = String(f.type || '').startsWith('image/');
-    const isVid = String(f.type || '').startsWith('video/') || /\.(mp4|webm|mov)$/i.test(f.name || '');
-    if (!isImg && !isVid) return toast('فقط عکس یا ویدیو');
+    const isImg = String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || '');
+    const isVid = !isImg && (String(f.type || '').startsWith('video/') || /\.(mp4|webm|mov|m4v|3gp|mkv)$/i.test(f.name || ''));
+    if (!isImg && !isVid) return toast('فقط عکس یا ویدیو مجاز است');
     if (st.imgUrl) { try { URL.revokeObjectURL(st.imgUrl); } catch (_) {} }
     st.file = f; st.isVid = !isImg; st.mode = 'media'; st.imgEl = null;
     st.imgUrl = URL.createObjectURL(f);
-    $('modalCard').querySelectorAll('[data-igtab]').forEach(x => x.classList.toggle('on', x.dataset.igtab === 'media'));
     if (isImg) {
-      const imgEl = $('igStImg');
+      const imgEl = q('#igStImg');
       imgEl.onload = () => { st.imgEl = imgEl; paintStage(); };
+      imgEl.onerror = () => { st.imgEl = null; toast('پیش‌نمایش عکس خوانده نشد'); paintStage(); };
       imgEl.src = st.imgUrl;
+      if (imgEl.complete && imgEl.naturalWidth) st.imgEl = imgEl;
     } else {
-      const vidEl = $('igStVid');
+      const vidEl = q('#igStVid');
       vidEl.src = st.imgUrl;
+      vidEl.muted = st.muted;
       vidEl.play().catch(() => {});
     }
     paintStage();
   };
 
-  $('sGo').onclick = async () => {
-    const overlayText = ($('igOverlayIn')?.value || '').trim();
-    const stkText = ($('igStkIn')?.value || '').trim();
-    const cap = (($('sCap')?.value || '').trim() || (st.isVid && overlayText ? overlayText : '')).slice(0, 80);
+  q('#sGo').onclick = async () => {
+    if (st.publishing) return;
+    const target = st.target;
+    if ((target === 'channel' || target === 'public') && !isAdmin()) return toast('فقط سازنده می‌تواند برای این بخش استوری بگذارد');
+    const overlayText = (q('#igOverlayIn')?.value || '').trim();
+    const stkText = (q('#igStkIn')?.value || '').trim();
+    const cap = ((q('#sCap')?.value || '').trim() || (st.isVid && overlayText ? overlayText : '')).slice(0, 80);
     if (st.mode === 'text' && !overlayText && !cap) return toast('برای استوری متنی یک متن بنویس ✨');
     if (st.mode === 'media' && !st.file) return toast('اول یک عکس یا ویدیو انتخاب کن 📸');
     if ((cap && !isStaff() && badCheck(cap)) || (overlayText && !isStaff() && badCheck(overlayText)) || (stkText && !isStaff() && badCheck(stkText))) {
       return toast('🤖 متن استوری نامناسب است.');
     }
 
-    $('sGo').disabled = true; $('sGo').textContent = 'در حال آماده‌سازی…'; $('sProg').style.display = 'block';
-    const setProg = p => { const b = $('sProg') && $('sProg').firstChild; if (b) b.style.width = p + '%'; };
+    st.abort = false; st.cancel = null; st.publishing = true;
+    const goBtn = q('#sGo');
+    goBtn.disabled = true; goBtn.textContent = 'در حال ارسال…';
+    setProgressHud(true, 4, '۱/۴ آماده‌سازی رسانه…', st.mode === 'text' ? 'طراحی بوم استوری' : (st.file ? `${fmtMb(st.file.size)} مگابایت` : ''));
+
     try {
       let r;
       const needsCanvas = st.mode === 'text' || (!st.isVid && st.imgEl && (st.filter !== 'none' || overlayText || st.sticker !== 'none'));
       if (needsCanvas) {
-        setProg(35);
+        setProgressHud(true, 16, '۲/۴ رندر گرافیکی استوری…', 'در حال اعمال فیلتر و متن');
+        await new Promise(res => requestAnimationFrame(res));
         r = await renderIgStoryCanvas({
           mode: st.mode,
           imgEl: st.imgEl,
@@ -19717,72 +20355,144 @@ function storyModal() {
           filter: st.filter,
           overlayText,
           textStyle: st.textStyle,
-          textPos: st.textPos,
+          textColor: st.textColor,
+          textSize: st.textSize,
+          textX: st.textX,
+          textY: st.textY,
           sticker: st.sticker,
-          stickerText: stkText
+          stickerText: stkText,
+          stkX: st.stkX,
+          stkY: st.stkY
         });
-        setProg(100);
+        if (st.abort) throw new Error('abort');
+        setProgressHud(true, 42, '۲/۴ تصویر استوری آماده شد', `${fmtMb(r.blob.size)} مگابایت`);
       } else {
-        r = await prepareStoryAsset(st.file, setProg, st);
+        r = await prepareStoryAsset(st.file, (p, lbl) => {
+          setProgressHud(true, 5 + Math.round(p * 0.37), '۲/۴ ' + (lbl || 'پردازش رسانه…'), st.file ? `${fmtMb(st.file.size)} MB` : '');
+        }, st);
       }
 
+      if (st.abort) throw new Error('abort');
       if (r.blob.size > STORY_LIMIT) throw new Error('big');
-      $('sGo').textContent = 'در حال انتشار…';
-      await delStory(me.uid, true);
+
       const at = Date.now();
       const mime = r.mime || 'image/jpeg';
       const ext = /png/.test(mime) ? 'png' : /webp/.test(mime) ? 'webp' : /jpeg|jpg/.test(mime) ? 'jpg' : /mp4/.test(mime) ? 'mp4' : 'webm';
-      const sp = me.uid + '/' + at + '.' + ext;
-      let url = '', usedBucket = 'stories', upErr = null;
-      for (const bucket of ['stories', 'postino', 'chat']) {
-        try {
-          const up = await supa.storage.from(bucket).upload(sp, r.blob, { contentType: mime, cacheControl: '43200', upsert: true });
-          if (up.error) { upErr = up.error; continue; }
-          url = supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl;
-          usedBucket = bucket;
-          upErr = null;
-          break;
-        } catch (e) { upErr = e; }
+      const sp = target === 'self' ? `${me.uid}/${at}.${ext}` : `${me.uid}/room_${target}_${at}.${ext}`;
+
+      setProgressHud(true, 45, '۳/۴ آپلود به سرور…', `۰.۰ / ${fmtMb(r.blob.size)} MB`);
+      const upRes = await uploadStoryWithProgress(sp, r.blob, mime, (upPct, sentB, totB) => {
+        const mapped = 45 + Math.round(upPct * 0.49);
+        setProgressHud(true, mapped, '۳/۴ در حال آپلود استوری…', `${fmtMb(sentB)} / ${fmtMb(totB)} MB`);
+      }, st);
+
+      if (st.abort) {
+        try { supa.storage.from(upRes.bucket).remove([sp]); } catch (_) {}
+        throw new Error('abort');
       }
-      if (!url) throw upErr || new Error('upload');
+
+      setProgressHud(true, 96, '۴/۴ ثبت و انتشار نهایی…', target === 'channel' ? 'کانال رسمی' : target === 'public' ? 'گپ عمومی' : 'استوری من');
+      const payload = {
+        uid: target === 'self' ? me.uid : ('room_' + target),
+        authorUid: me.uid,
+        name: target === 'channel' ? 'کانال رسمی پرو چت' : target === 'public' ? 'گپ عمومی پرو چت' : me.name,
+        cap, at,
+        dur: Math.round(r.dur || (r.kind === 'image' ? 6 : STORY_MAX)),
+        mime, url: upRes.url, sp, bucket: upRes.bucket,
+        kind: r.kind || (st.mode === 'text' || !st.isVid ? 'image' : 'video')
+      };
+
+      const oldStory = target === 'self' ? stories[me.uid] : rooms?.[target]?.story;
+      const oldSp = oldStory?.sp || '';
+      const oldBucket = oldStory?.bucket || 'stories';
       try {
-        await setDoc(doc(db, 'stories', me.uid), {
-          uid: me.uid, name: me.name, cap, at,
-          dur: Math.round(r.dur || (r.kind === 'image' ? 6 : STORY_MAX)),
-          mime, url, sp, bucket: usedBucket, kind: r.kind || (st.mode === 'text' || !st.isVid ? 'image' : 'video')
-        });
-      } catch (e) {
-        try { supa.storage.from(usedBucket).remove([sp]); } catch (_) {}
-        throw e;
+        if (target === 'self') {
+          try {
+            await setDoc(doc(db, 'stories', me.uid), payload);
+          } catch (firstErr) {
+            const minPayload = {
+              uid: me.uid,
+              name: me.name,
+              cap, at,
+              dur: payload.dur,
+              mime, url: upRes.url, sp,
+              kind: payload.kind
+            };
+            await setDoc(doc(db, 'stories', me.uid), minPayload);
+          }
+          stories[me.uid] = payload;
+        } else {
+          try {
+            await setDoc(doc(db, 'rooms', target), { story: payload }, { merge: true });
+          } catch (rErr) {
+            await updateDoc(doc(db, 'rooms', target), { story: payload });
+          }
+          rooms[target] = Object.assign({}, rooms[target] || {}, { story: payload });
+        }
+      } catch (dbErr) {
+        try { supa.storage.from(upRes.bucket).remove([sp]); } catch (_) {}
+        throw dbErr;
       }
-      stories[me.uid] = { uid: me.uid, name: me.name, cap, at, dur: Math.round(r.dur || 6), mime, url, sp, kind: r.kind || 'image' };
-      if (st.imgUrl) { try { URL.revokeObjectURL(st.imgUrl); } catch (_) {} }
-      try { renderStoryBar(); ptStoriesPaint(); } catch (_) {}
-      closeModal(); toast('🎬 استوری اینستاگرامی منتشر شد');
+      if (oldSp && oldSp !== sp) {
+        try {
+          supa.storage.from(oldBucket).remove([oldSp]).then(() => {}, () => {});
+          if (oldBucket !== 'stories') supa.storage.from('stories').remove([oldSp]).then(() => {}, () => {});
+        } catch (_) {}
+      }
+
+      setProgressHud(true, 100, 'منتشر شد! 🎉', '');
+      try { renderStoryBar(); ptStoriesPaint(); renderList(); renderHeader(); hubPaint(); } catch (_) {}
+      setTimeout(() => {
+        closeStudio();
+        toast(target === 'channel' ? '📢 استوری کانال رسمی منتشر شد' : target === 'public' ? '🌐 استوری گپ عمومی منتشر شد' : '🎬 استوری با موفقیت منتشر شد');
+      }, 240);
     } catch (err) {
-      if (!st.abort) {
-        console.warn(err);
+      st.publishing = false;
+      setProgressHud(false);
+      goBtn.disabled = false;
+      updatePubBtn();
+      if (!st.abort && (!err || err.message !== 'abort')) {
+        console.warn('story publish error:', err);
         const m = String(err && (err.message || err.error || err) || '');
-        toast(/big/i.test(m) ? 'حجم فایل زیاد است' : /bucket|not found|policy|row-level|JWT/i.test(m) ? 'ذخیره‌سازی استوری در دسترس نیست؛ بعداً دوباره تلاش کن' : 'منتشر نشد. فایل یا متن دیگری را امتحان کنید.');
-        $('sGo').disabled = false; $('sGo').textContent = '🚀 انتشار استوری';
-        $('sProg').style.display = 'none';
+        toast(/big/i.test(m)
+          ? 'حجم فایل زیاد است (حداکثر ۱۸ مگابایت)'
+          : /encode_stall|video_load/i.test(m)
+            ? 'پردازش ویدیو متوقف شد؛ یک ویدیو MP4 کوتاه‌تر انتخاب کن'
+            : /timeout|network/i.test(m)
+              ? 'اینترنت کند یا قطع شد؛ دوباره امتحان کن'
+              : /bucket|not found|policy|row-level|JWT|permission|401|403/i.test(m)
+                ? 'دسترسی ثبت استوری در سرور رد شد (' + m.slice(0, 42) + ')'
+                : 'منتشر نشد: ' + (m ? m.slice(0, 48) : 'فایل یا متن دیگری را امتحان کن'));
       }
     }
   };
+
+  paintStage();
 }
 let storyUrl = null, viewUnsub = null;
 const agoFa = ms => { const m = Math.max(1, Math.round((Date.now() - ms) / 60000)); return m < 60 ? fa(m) + ' دقیقه پیش' : fa(Math.floor(m / 60)) + ' ساعت پیش'; };
+const leftStoryFa = ms => { const r = Math.max(60000, STORY_TTL - (Date.now() - ms)); const h = Math.floor(r / 3600000); return h >= 1 ? fa(h) + ' ساعت مانده' : fa(Math.ceil(r / 60000)) + ' دقیقه مانده'; };
 const b64blob = (b64, type) => { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type }); };
 function closeStory() {
-  const ov = $('storyView'); ov.querySelector('video')?.pause(); ov.classList.add('hidden'); ov.innerHTML = '';
+  const ov = $('storyView'); ov.querySelector('video')?.pause(); ov.classList.add('hidden'); ov.classList.remove('sg-on'); ov.innerHTML = '';
   viewUnsub?.(); viewUnsub = null;
   if (storyUrl) { if (storyUrl.startsWith('blob:')) URL.revokeObjectURL(storyUrl); storyUrl = null; }
 }
 async function openStory(uid) {
-  const s = stories[uid]; if (!storyFresh(s)) return;
-  if (!s.mime) { if (uid === me.uid) delStory(uid, true); return toast('این استوری قدیمی و خراب است. دوباره بگذار.'); }
-  const order = Object.values(stories).filter(storyFresh).sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at))).map(x => x.uid);
-  const idx = order.indexOf(uid), prevUid = idx > 0 ? order[idx - 1] : null, nextUid = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null;
+  const s = getStoryById(uid);
+  if (!s) return;
+  const isRoomSt = isRoomStoryId(uid);
+  const rTarget = roomStoryTarget(uid);
+  if (!s.mime) {
+    if (!isRoomSt && uid === me.uid) delStory(uid, true);
+    else if (isRoomSt && isAdmin()) delStory(uid, true);
+    return toast('این استوری قدیمی و خراب است.');
+  }
+  const active = allActiveStories();
+  const order = active.map(x => x.uid);
+  const idx = order.indexOf(uid);
+  const prevUid = idx > 0 ? order[idx - 1] : null;
+  const nextUid = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null;
   const ov = $('storyView'); ov.classList.remove('hidden'); ov.innerHTML = '<div class="sload">در حال بارگذاری…</div>';
   try {
     if (s.url) storyUrl = s.url;
@@ -19791,26 +20501,47 @@ async function openStory(uid) {
       if (sn.docs.length < (s.parts || 1)) throw new Error('incomplete');
       storyUrl = URL.createObjectURL(b64blob(sn.docs.map(d => d.data().d).join(''), s.mime));
     }
-    const u = users[uid] || { name: s.name }, own = uid === me.uid, canDel = own || isAdmin();
+    const u = isRoomSt ? null : (users[uid] || { name: s.name });
+    const own = !isRoomSt && uid === me.uid;
+    const canDel = own || isAdmin();
+    const canAdd = own || (isRoomSt && isAdmin());
     const isImg = (s.kind === 'image') || /^image\//.test(s.mime || '') || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(storyUrl || '');
     const media = isImg
       ? `<img class="story-media" src="${storyUrl}" alt="" style="flex:1;min-height:0;width:100%;object-fit:contain;background:#000">`
       : `<video class="story-media" src="${storyUrl}" autoplay playsinline webkit-playsinline muted></video>`;
-    ov.innerHTML = `<div class="sprog"><i id="stP"></i></div>
-      <div class="sh"><div class="sav">${avatarHtml(u)}</div><b>${esc(u.name || s.name || '')}<small>${agoFa(s.at)}</small></b>${own ? '<button id="stAddNew" title="استوری جدید" aria-label="استوری جدید">＋</button>' : ''}${canDel ? '<button id="stDel" aria-label="حذف">🗑</button>' : ''}<button id="stX" aria-label="بستن">✕</button></div>
+    const displayName = isRoomSt
+      ? (rTarget === 'channel' ? 'کانال رسمی پرو چت' : 'گپ عمومی پرو چت')
+      : (u.name || s.name || '');
+    const badge = isRoomSt ? (rTarget === 'channel' ? '<i class="vb blue">✔</i>' : '<i class="vb green" style="border-radius:50%">✔</i>') : '';
+    const segsHtml = order.length > 1
+      ? `<div class="ig-sprogs">${order.map((k, kIdx) => `<span class="ig-sp-seg"><i id="${k === uid ? 'stP' : ''}" style="width:${kIdx < idx ? '100%' : '0%'}"></i></span>`).join('')}</div>`
+      : `<div class="sprog"><i id="stP"></i></div>`;
+
+    ov.innerHTML = `${segsHtml}
+      <div class="sh">
+        <div class="sav ${isRoomSt ? (rTarget === 'channel' ? 'room-ch' : 'room-pub') : ''}">${storyAvatarHtml(s)}</div>
+        <b><span class="ig-sh-nm">${esc(displayName)}${badge}</span><small>${agoFa(s.at)} · ${leftStoryFa(s.at)}</small></b>
+        ${isRoomSt ? `<button type="button" class="ig-sh-go" id="stGoRoom">${rTarget === 'channel' ? '📣 ورود' : '🌐 ورود'}</button>` : ''}
+        ${!isImg ? '<button type="button" id="stMute" aria-label="صدا">🔇</button>' : ''}
+        ${canAdd ? '<button type="button" id="stAddNew" title="استوری جدید" aria-label="استوری جدید">＋</button>' : ''}
+        ${canDel ? '<button type="button" id="stDel" aria-label="حذف">🗑</button>' : ''}
+        <button type="button" id="stX" aria-label="بستن">✕</button>
+      </div>
+      <div id="stPausePill" class="ig-st-paused hidden">⏸ مکث</div>
       <div class="ig-st-stage-view">${media}</div>
       ${prevUid ? '<button type="button" class="ig-st-nav prev" id="stPrev" aria-label="استوری قبلی">›</button>' : ''}
       ${nextUid ? '<button type="button" class="ig-st-nav next" id="stNext" aria-label="استوری بعدی">‹</button>' : ''}
       ${s.cap ? `<div class="sc">${esc(s.cap)}</div>` : ''}
       ${own ? '<button class="sviews" id="stV">👁 ۰ بازدید</button>' : ''}`;
+
     const v = ov.querySelector('video');
     const dur = s.dur || (isImg ? 6 : 60);
     let mediaCtrl = null;
     if (isImg || !v) {
       let elapsed = 0, lastT = Date.now(), paused = false;
       mediaCtrl = {
-        pause() { if (!paused) { elapsed += Date.now() - lastT; paused = true; } },
-        play() { if (paused) { lastT = Date.now(); paused = false; } return Promise.resolve(); }
+        pause() { if (!paused) { elapsed += Date.now() - lastT; paused = true; $('stPausePill')?.classList.remove('hidden'); } },
+        play() { if (paused) { lastT = Date.now(); paused = false; $('stPausePill')?.classList.add('hidden'); } return Promise.resolve(); }
       };
       const tick = () => {
         if ($('storyView').classList.contains('hidden')) return;
@@ -19828,6 +20559,13 @@ async function openStory(uid) {
       v.onended = () => (nextUid ? openStory(nextUid) : closeStory());
       v.onerror = () => { closeStory(); toast('این ویدیو پخش نشد'); };
       v.onclick = () => (v.paused ? v.play() : v.pause());
+      v.onpause = () => $('stPausePill')?.classList.remove('hidden');
+      v.onplay = () => $('stPausePill')?.classList.add('hidden');
+      $('stMute')?.addEventListener('click', e => {
+        e.stopPropagation();
+        v.muted = !v.muted;
+        $('stMute').textContent = v.muted ? '🔇' : '🔊';
+      });
       v.play().catch(() => {});
       sgStoryInit(uid, s, v, ov);
     }
@@ -19847,7 +20585,7 @@ async function openStory(uid) {
         burst.style.top = e.clientY + 'px';
         ov.appendChild(burst);
         setTimeout(() => burst.remove(), 750);
-        if (!own) {
+        if (!own && !isRoomSt) {
           const lk = ov.querySelector('#sgLike');
           if (lk && !lk.classList.contains('on')) lk.click();
         }
@@ -19858,16 +20596,17 @@ async function openStory(uid) {
     stageEl?.addEventListener('pointerup', relHold);
     stageEl?.addEventListener('pointercancel', relHold);
 
+    $('stGoRoom')?.addEventListener('click', e => { e.stopPropagation(); closeStory(); openRoom(rTarget); });
     $('stPrev')?.addEventListener('click', e => { e.stopPropagation(); openStory(prevUid); });
     $('stNext')?.addEventListener('click', e => { e.stopPropagation(); openStory(nextUid); });
-    $('stAddNew')?.addEventListener('click', e => { e.stopPropagation(); closeStory(); storyModal(); });
+    $('stAddNew')?.addEventListener('click', e => { e.stopPropagation(); closeStory(); storyModal(isRoomSt ? rTarget : 'self'); });
     $('stX').onclick = closeStory;
     $('stDel')?.addEventListener('click', async () => { closeStory(); await delStory(uid); });
     let ty = 0; ov.ontouchstart = e => { ty = e.touches[0].clientY; }; ov.ontouchend = e => { if (e.changedTouches[0].clientY - ty > 120) closeStory(); };
     if (!own) {
       try { localStorage.setItem('sv_' + uid, String(s.at)); } catch {}
-      setDoc(doc(db, 'stories', uid, 'views', me.uid), { uid: me.uid, name: me.name, at: Date.now() }).catch(() => {});
-      renderStoryBar();
+      if (!isRoomSt) setDoc(doc(db, 'stories', uid, 'views', me.uid), { uid: me.uid, name: me.name, at: Date.now() }).catch(() => {});
+      try { renderStoryBar(); ptStoriesPaint(); renderList(); renderHeader(); } catch (_) {}
     } else {
       let views = [];
       viewUnsub = onSnapshot(collection(db, 'stories', uid, 'views'), vs => {
@@ -23646,6 +24385,36 @@ async function sgList(uid, kind) {
 
 /* ---- استوری: لایک و ریکشن ---- */
 function sgStoryInit(uid, s, v, ov) {
+  if (typeof isRoomStoryId === 'function' && isRoomStoryId(uid)) {
+    const rTarget = typeof roomStoryTarget === 'function' ? roomStoryTarget(uid) : '';
+    const bar = document.createElement('div');
+    bar.className = 'sg-sbar ig-room-bar';
+    ov.classList.add('sg-on');
+    bar.innerHTML = `<div class="sg-quick">${['❤️', '🔥', '👏', '🎉', '😍', '⚡'].map(e => `<button type="button" data-rq="${e}">${e}</button>`).join('')}</div>
+      <div class="ig-room-bcast">
+        <span class="ig-rb-txt">${rTarget === 'channel' ? '📣 استوری رسمی کانال پرو چت' : '🌐 استوری گپ عمومی پرو چت'}</span>
+        ${isAdmin() ? `<button type="button" class="ig-rb-btn add" id="sgRmNew">📸 استوری جدید</button>` : `<button type="button" class="ig-rb-btn" id="sgRmEnter">${rTarget === 'channel' ? '📣 ورود به کانال' : '🌐 ورود به گپ'}</button>`}
+      </div>`;
+    ov.appendChild(bar);
+    const spawn = em => {
+      for (let i = 0; i < 6; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'ig-st-float-em';
+        sp.textContent = em;
+        sp.style.left = (15 + Math.random() * 70) + '%';
+        sp.style.animationDelay = (i * 70) + 'ms';
+        ov.appendChild(sp);
+        setTimeout(() => sp.remove(), 1450);
+      }
+    };
+    bar.querySelector('.sg-quick')?.addEventListener('click', e => {
+      const b = e.target.closest('[data-rq]');
+      if (b) { navigator.vibrate?.(15); spawn(b.dataset.rq); }
+    });
+    bar.querySelector('#sgRmNew')?.addEventListener('click', () => { closeStory(); storyModal(rTarget); });
+    bar.querySelector('#sgRmEnter')?.addEventListener('click', () => { closeStory(); if (rTarget) openRoom(rTarget); });
+    return;
+  }
   const own = uid === me.uid, key = { p_owner: uid, p_at: s.at };
   let likes = [], reacts = [], busy = false;
   const wrap = document.createElement('div'); wrap.className = 'sg-sbar'; ov.classList.add('sg-on');
@@ -24224,12 +24993,17 @@ function modCnt() { try { return (reportsOpen?.length || 0) + pendingPhotos().le
 /* ===== Home v2: unified layout (header / search / stories / game hero / one conversation list) ===== */
 function hmStories() {
   try {
-    const list = Object.values(stories).filter(storyFresh).sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at)));
+    const list = typeof allActiveStories === 'function' ? allActiveStories() : Object.values(stories).filter(storyFresh);
     if (!list.length) return '';
     const items = list.map(st => {
-      const u = users[st.uid] || { name: st.name, uid: st.uid };
-      const seen = st.uid !== me.uid && localStorage.getItem('sv_' + st.uid) === String(st.at);
-      return `<button class="hm-st" data-hst="${esc(st.uid)}" type="button"><span class="hm-ring ${seen ? 'seen' : ''}"><span class="sav">${avatarHtml(u)}</span></span><small>${esc(st.uid === me.uid ? 'استوری من' : (u.name || st.name || ''))}</small></button>`;
+      const isRm = !!st.isRoomStory;
+      const u = isRm ? null : (users[st.uid] || { name: st.name, uid: st.uid });
+      const own = !isRm && st.uid === me.uid;
+      const seen = !own && localStorage.getItem('sv_' + st.uid) === String(st.at);
+      const cls = isRm ? (st.roomId === 'channel' ? 'room-ch' : 'room-pub') : '';
+      const lbl = isRm ? (st.roomId === 'channel' ? '📢 کانال رسمی' : '🌐 گپ عمومی') : (own ? 'استوری من' : (u.name || st.name || ''));
+      const av = typeof storyAvatarHtml === 'function' ? storyAvatarHtml(st) : avatarHtml(u);
+      return `<button class="hm-st ${cls}" data-hst="${esc(st.uid)}" type="button"><span class="hm-ring ${cls} ${seen ? 'seen' : ''}"><span class="sav">${av}</span></span><small>${esc(lbl)}</small></button>`;
     }).join('');
     return `<div class="hm-stories">${items}</div>`;
   } catch (e) { return ''; }
@@ -24242,8 +25016,17 @@ function hmRow(id) {
     : `<span class="hm-p">${t === 'public' ? 'گفتگوی همه' : t === 'channel' ? 'اطلاعیه‌ها و آپدیت‌های رسمی' : 'هنوز پیامی نیست'}</span>`;
   if (st0 === 'wait') prev = '<span class="hm-p">در انتظار پذیرش…</span>';
   let av, tp = '';
-  if (t === 'channel') { av = `<div class="avw"><div class="av" style="--ring:#4da3ff">${i.av}</div></div>`; tp = '📣'; }
-  else if (t === 'public') { av = `<div class="avw"><div class="av ring-gold">${i.av}</div>${onlineCount() ? '<i class="odot on"></i>' : ''}</div>`; tp = '🌐'; }
+  if (t === 'channel') {
+    const hasSt = typeof roomStoryObj === 'function' && !!roomStoryObj('channel');
+    const seenSt = hasSt && localStorage.getItem('sv_room_channel') === String(r.story?.at || '');
+    av = `<div class="avw ${hasSt ? 'has-story story-ch' + (seenSt ? ' seen' : '') : ''}" ${hasSt ? 'data-openst="room_channel" title="مشاهده استوری کانال"' : ''}><div class="av" style="--ring:#4da3ff">${i.av}</div></div>`;
+    tp = hasSt ? '📸' : '📣';
+  } else if (t === 'public') {
+    const hasSt = typeof roomStoryObj === 'function' && !!roomStoryObj('public');
+    const seenSt = hasSt && localStorage.getItem('sv_room_public') === String(r.story?.at || '');
+    av = `<div class="avw ${hasSt ? 'has-story story-pub' + (seenSt ? ' seen' : '') : ''}" ${hasSt ? 'data-openst="room_public" title="مشاهده استوری گپ عمومی"' : ''}><div class="av ring-gold">${i.av}</div>${onlineCount() ? '<i class="odot on"></i>' : ''}</div>`;
+    tp = hasSt ? '📸' : '🌐';
+  }
   else if (typeof VIP_CLUB_ID !== 'undefined' && id === VIP_CLUB_ID) { av = '<div class="avw"><div class="av" style="--ring:#d4af37;background:linear-gradient(135deg,#f5d77a,#b8860b)">' + (r.photo ? '<img src="' + r.photo + '" alt="">' : '👑') + '</div></div>'; tp = '👑'; }
   else if (t === 'saved') { av = '<div class="avw"><div class="av" style="--ring:#ff4d6d">🔖</div></div>'; }
   else if (t === 'dm') av = avw(i.av, i.user);
@@ -24432,13 +25215,14 @@ function __hubPaint() {
   if ($('hub').dataset.h !== h) { $('hub').dataset.h = h; $('hub').innerHTML = h; }
 }
 $('hub').onclick = e => {
+  const ost = e.target.closest('[data-openst]'); if (ost) { e.stopPropagation(); openStory(ost.dataset.openst); return; }
   const hr = e.target.closest('[data-hroom]'); if (hr) { openRoom(hr.dataset.hroom); return; }
   const hs = e.target.closest('[data-hst]'); if (hs) { openStory(hs.dataset.hst); return; }
   const pe = e.target.closest('[data-hb-p]'); if (pe && pe.dataset.hbP) { try { showProfile(pe.dataset.hbP); } catch(_){} return; }
   const b = e.target.closest('[data-hb]'); if (!b) return;
   const k = b.dataset.hb, list = (st, tt = 'chats') => { subTab = st; hubSet(false); setTopTab(tt); };
   if (k === 'menu') return hmDrawer(true);
-  if (k === 'stadd') return storyModal();
+  if (k === 'stadd') return openStoryTargetChooser();
   if (k === 'postino') { if (typeof ptOpen === 'function') ptOpen(); return; }
   if (k === 'public') return openRoom('public');
   if (k === 'clans') { if (typeof openClansPage === 'function') openClansPage(); return; }
@@ -25632,13 +26416,19 @@ function ptStoriesPaint() {
   const el = $('ptStories'); if (!el) return;
   if (!me || PT.view !== 'tab' || typeof stories === 'undefined') { el.classList.add('hidden'); el.innerHTML = ''; return; }
   el.classList.remove('hidden');
-  const list = Object.values(stories).filter(st => typeof storyFresh === 'function' ? storyFresh(st) : true)
-    .sort((a, b) => (a.uid === me.uid ? -1 : b.uid === me.uid ? 1 : (sgFollowing.has(b.uid) - sgFollowing.has(a.uid)) || (b.at - a.at)));
+  const list = typeof allActiveStories === 'function'
+    ? allActiveStories()
+    : Object.values(stories).filter(st => typeof storyFresh === 'function' ? storyFresh(st) : true);
   const add = `<button class="pt-st-it ig-st" data-ptst="add" type="button"><span class="pt-st-ring ig-add"><span class="sav">${avatarHtml(me)}</span><i class="ig-plus-badge">＋</i></span><small>استوری جدید</small></button>`;
   const items = list.map(st => {
-    const u = users[st.uid] || { name: st.name, uid: st.uid };
-    const seen = st.uid !== me.uid && localStorage.getItem('sv_' + st.uid) === String(st.at);
-    return `<button class="pt-st-it ig-st" data-ptst="${esc(st.uid)}" type="button"><span class="pt-st-ring ig-ring ${seen ? 'seen' : ''}"><span class="sav">${avatarHtml(u)}</span></span><small>${esc(st.uid === me.uid ? 'استوری تو' : (u.name || st.name || ''))}</small></button>`;
+    const isRm = !!st.isRoomStory;
+    const u = isRm ? null : (users[st.uid] || { name: st.name, uid: st.uid });
+    const own = !isRm && st.uid === me.uid;
+    const seen = !own && localStorage.getItem('sv_' + st.uid) === String(st.at);
+    const cls = isRm ? (st.roomId === 'channel' ? 'room-ch' : 'room-pub') : '';
+    const lbl = isRm ? (st.roomId === 'channel' ? '📢 کانال رسمی' : '🌐 گپ عمومی') : (own ? 'استوری تو' : (u.name || st.name || ''));
+    const av = typeof storyAvatarHtml === 'function' ? storyAvatarHtml(st) : avatarHtml(u);
+    return `<button class="pt-st-it ig-st ${cls}" data-ptst="${esc(st.uid)}" type="button"><span class="pt-st-ring ig-ring ${cls} ${seen ? 'seen' : ''}"><span class="sav">${av}</span></span><small>${esc(lbl)}</small></button>`;
   }).join('');
   el.innerHTML = add + items;
 }
@@ -25984,7 +26774,7 @@ async function ptClick(e) {
   const lay = e.target.closest('[data-ptlay]');
   if (lay) { PT.layout = lay.dataset.ptlay === 'grid' ? 'grid' : 'feed'; ptToolbarPaint(); ptRender(true, ptFilteredItems()); return; }
   const st = e.target.closest('[data-ptst]');
-  if (st) { const id = st.dataset.ptst; if (id === 'add') return storyModal?.(); return openStory?.(id); }
+  if (st) { const id = st.dataset.ptst; if (id === 'add') return openStoryTargetChooser(); return openStory?.(id); }
   const ca = e.target.closest('[data-cardact]');
   if (ca) {
     const card = ca.closest('.pt-ig-card'), p = card && PT.map[card.dataset.pid], act = ca.dataset.cardact;
@@ -33931,6 +34721,587 @@ html.lite .tg-rays{display:none!important}
 html.lite .shop-ic.tg-card,html.lite .pf2-gift-tile{box-shadow:0 6px 14px rgba(0,0,0,.32)!important}
 html.lite .ic-holo,html.lite .pf2-gf-holo,html.lite .tgs-holo,
 html.lite .shop-ic.tg-card::after,html.lite .pf2-gift-tile::after{display:none!important}
+
+/* ===== Full-Screen Instagram Story Studio & Enhanced Story Rings / Viewer ===== */
+.ig-fs-wrap{
+  position:fixed;inset:0;height:100dvh;max-height:100dvh;z-index:330;display:flex;flex-direction:column;
+  background:radial-gradient(circle at 50% 0%,#1b1035 0%,#090d1a 56%,#04060d 100%);
+  color:#f8fafc;direction:rtl;overflow:hidden;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+#igFullStudio .ig-st-in{
+  background:rgba(255,255,255,.09);color:#f8fafc;border:1px solid rgba(255,255,255,.18);
+}
+#igFullStudio .ig-st-in::placeholder{color:#94a3b8}
+.ig-fs-top{
+  display:flex;align-items:center;gap:8px;padding:10px 12px 6px;flex:none;z-index:4;
+}
+.ig-fs-x,.ig-tbtn{
+  min-width:40px;height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.9rem;font-weight:900;
+  display:grid;place-items:center;cursor:pointer;padding:0 10px;transition:transform .14s ease,background .16s;
+}
+.ig-tbtn.on{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);border-color:transparent;box-shadow:0 4px 14px rgba(220,39,67,.4)}
+.ig-fs-dests{
+  flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0;
+}
+.ig-fs-dests::-webkit-scrollbar{display:none}
+.ig-dest{
+  flex:none;height:34px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.07);color:#cbd5e1;font:inherit;font-size:.74rem;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+.ig-dest.on{background:linear-gradient(135deg,#ec4899,#8b5cf6);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(236,72,153,.38)}
+.ig-dest.ch.on{background:linear-gradient(135deg,#38bdf8,#4f46e5);box-shadow:0 4px 12px rgba(56,189,248,.4)}
+.ig-dest.pub.on{background:linear-gradient(135deg,#fbbf24,#10b981);color:#062319;box-shadow:0 4px 12px rgba(16,185,129,.4)}
+.ig-fs-toptools{display:flex;gap:6px;flex:none}
+
+.ig-fs-stage-area{
+  flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 14px;overflow:hidden;
+}
+.ig-fs-stage{
+  position:relative;height:100%;max-height:100%;max-width:100%;aspect-ratio:9/16;
+  border-radius:26px;overflow:hidden;background:#070b14;
+  border:1.5px solid rgba(255,255,255,.18);box-shadow:0 20px 52px rgba(0,0,0,.68);
+  display:flex;align-items:center;justify-content:center;touch-action:none;
+}
+.ig-fs-stage img,.ig-fs-stage video{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.ig-fs-empty{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:24px 18px;gap:10px;width:100%;height:100%;
+  background:radial-gradient(circle at 50% 25%,rgba(168,85,247,.26),rgba(15,23,42,.92) 70%);
+}
+.ig-fs-empty-ic{font-size:2.8rem;filter:drop-shadow(0 6px 16px rgba(236,72,153,.45))}
+.ig-fs-empty b{font-size:1.02rem;font-weight:900}
+.ig-fs-empty small{font-size:.76rem;color:#cbd5e1;line-height:1.65;max-width:240px}
+.ig-fs-empty-btns{display:flex;flex-direction:column;gap:8px;width:100%;max-width:220px;margin-top:6px}
+.ig-fs-pickpri,.ig-fs-picksec{
+  min-height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font:inherit;font-size:.82rem;font-weight:900;cursor:pointer;padding:0 14px;border:0;
+}
+.ig-fs-pickpri{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);color:#fff;box-shadow:0 8px 20px rgba(220,39,67,.42)}
+.ig-fs-picksec{background:rgba(255,255,255,.1);color:#f8fafc;border:1px solid rgba(255,255,255,.2)}
+.ig-fs-mute{
+  position:absolute;top:12px;left:12px;z-index:6;width:36px;height:36px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.52);color:#fff;font-size:1rem;cursor:pointer;
+}
+.ig-snap-v{position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:rgba(56,189,248,.85);z-index:5;pointer-events:none}
+.ig-snap-h{position:absolute;left:0;right:0;top:50%;height:1.5px;background:rgba(56,189,248,.85);z-index:5;pointer-events:none}
+
+.ig-fs-stage .ig-st-overlay{
+  position:absolute;z-index:4;left:50%;top:48%;transform:translate(-50%,-50%);
+  width:max-content;max-width:86%;padding:8px 14px;border-radius:14px;font-weight:900;
+  text-align:center;line-height:1.4;cursor:grab;pointer-events:auto;touch-action:none;
+}
+.ig-fs-stage .ig-st-overlay.st-neon{background:rgba(14,8,34,.84);border:2px solid #c084fc}
+.ig-fs-stage .ig-st-sticker{
+  position:absolute;z-index:4;left:50%;top:78%;transform:translate(-50%,-50%);
+  cursor:grab;pointer-events:auto;touch-action:none;
+}
+
+.ig-prog-hud{
+  position:absolute;inset:0;z-index:12;background:rgba(5,8,18,.78);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.ig-prog-card{
+  width:100%;max-width:270px;padding:16px 14px;border-radius:20px;
+  background:rgba(17,24,39,.94);border:1px solid rgba(255,255,255,.16);
+  display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
+  box-shadow:0 16px 38px rgba(0,0,0,.6);
+}
+.ig-prog-ring{position:relative;width:68px;height:68px;display:grid;place-items:center}
+.ig-prog-ring svg{width:68px;height:68px;transform:rotate(-90deg)}
+.ig-prog-ring circle{fill:none;stroke-width:5.5}
+.ig-prog-ring .tr{stroke:rgba(255,255,255,.12)}
+.ig-prog-ring .fl{stroke:#ec4899;stroke-linecap:round;transition:stroke-dashoffset .18s linear}
+.ig-prog-ring b{position:absolute;font-size:.82rem;font-weight:900;color:#fff}
+.ig-prog-meta{width:100%}
+.ig-prog-meta strong{display:block;font-size:.84rem;font-weight:900;color:#fff}
+.ig-prog-meta small{display:block;font-size:.72rem;color:#94a3b8;margin-top:2px;min-height:16px}
+.ig-prog-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}
+.ig-prog-bar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#f09433,#ec4899,#8b5cf6);transition:width .16s linear}
+.ig-prog-cancel{
+  height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(248,113,113,.5);
+  background:rgba(239,68,68,.18);color:#fecaca;font:inherit;font-size:.78rem;font-weight:900;cursor:pointer;
+}
+
+.ig-fs-dock{
+  flex:none;padding:8px 12px 10px;background:rgba(9,13,26,.92);border-top:1px solid rgba(255,255,255,.1);
+  display:flex;flex-direction:column;gap:8px;
+}
+.ig-dock-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ig-dtab{
+  height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.06);color:#e2e8f0;font:inherit;font-size:.74rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;
+}
+.ig-dtab.on{background:rgba(236,72,153,.24);border-color:rgba(244,114,182,.58);color:#fff}
+.ig-tx-row{display:flex;gap:6px;align-items:center}
+.ig-mini-rst{
+  width:38px;height:38px;flex:none;border-radius:12px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);color:#fff;font-size:1rem;cursor:pointer;
+}
+.ig-col-size{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.ig-swatches{display:flex;gap:6px;align-items:center}
+.ig-sw{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.3);cursor:pointer;padding:0}
+.ig-sw.on{border-color:#fff;transform:scale(1.18);box-shadow:0 0 0 2px #ec4899}
+.ig-sz-lbl{display:flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:.72rem;color:#cbd5e1;font-weight:800}
+.ig-sz-lbl input{width:90px;accent-color:#ec4899}
+.ig-fs-pubrow{display:flex;gap:8px;align-items:center}
+.ig-fs-pubrow .ig-st-in{flex:1;min-width:0}
+.ig-fs-pubrow .ig-st-pub{flex:none;min-height:42px;padding:0 16px;border-radius:14px!important}
+
+/* Story Rings & Room Story Highlights across Chat / Home / Postino / Header */
+.sring.add{position:relative;padding:2.5px!important;background:linear-gradient(135deg,rgba(236,72,153,.42),rgba(139,92,246,.38))!important;border:none!important}
+.sring.add .sring-in{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;border:2px solid var(--bg,#0d0826)}
+.sring.add .sring-in img{width:100%;height:100%;object-fit:cover}
+.sring.add .s-plus{
+  position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;
+  background:linear-gradient(180deg,#38bdf8,#2563eb);color:#fff;font-style:normal;
+  font-size:.82rem;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg,#0d0826);
+}
+.sring.room-ch,.hm-ring.room-ch,#pt .pt-st-ring.room-ch{
+  background:linear-gradient(135deg,#38bdf8,#6366f1,#22d3ee)!important;
+  box-shadow:0 6px 16px -4px rgba(56,189,248,.52)!important;
+}
+.sring.room-pub,.hm-ring.room-pub,#pt .pt-st-ring.room-pub{
+  background:linear-gradient(135deg,#fbbf24,#10b981,#06b6d4)!important;
+  box-shadow:0 6px 16px -4px rgba(16,185,129,.52)!important;
+}
+.sring.seen,.hm-ring.seen,#pt .pt-st-ring.room-ch.seen,#pt .pt-st-ring.room-pub.seen{
+  background:rgba(148,163,184,.36)!important;box-shadow:none!important;
+}
+.avw.has-story,.pi-av.has-story,#hAv.has-story{
+  padding:2.6px;border-radius:50%!important;cursor:pointer;
+  background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);
+  box-shadow:0 0 14px rgba(236,72,153,.42);
+}
+.avw.has-story.story-ch,.pi-av.has-story.story-ch,#hAv.has-story.story-ch{
+  background:linear-gradient(135deg,#38bdf8,#6366f1,#22d3ee);
+  box-shadow:0 0 14px rgba(56,189,248,.48);
+}
+.avw.has-story.story-pub,.pi-av.has-story.story-pub,#hAv.has-story.story-pub{
+  background:linear-gradient(135deg,#fbbf24,#10b981,#06b6d4);
+  box-shadow:0 0 14px rgba(16,185,129,.48);
+}
+.avw.has-story.seen,#hAv.has-story.seen,.pi-av.has-story.seen{
+  background:rgba(148,163,184,.45);box-shadow:none;
+}
+.avw.has-story .av{border:2px solid var(--bg,#0d0826)}
+#btnRoomStory.has-live{
+  background:linear-gradient(135deg,rgba(236,72,153,.28),rgba(99,102,241,.28))!important;
+  border-color:rgba(244,114,182,.55)!important;
+}
+.tag.st-live{
+  background:linear-gradient(135deg,#ec4899,#6366f1)!important;color:#fff!important;
+}
+.pi-st-watch{background:linear-gradient(135deg,rgba(251,191,36,.18),rgba(16,185,129,.2))!important;color:#fde68a!important}
+.pi-st-make{background:linear-gradient(135deg,rgba(236,72,153,.2),rgba(139,92,246,.2))!important;color:#fbcfe8!important}
+[data-theme="light"] .pi-st-watch{background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(16,185,129,.18))!important;color:#065f46!important}
+[data-theme="light"] .pi-st-make{background:linear-gradient(135deg,rgba(236,72,153,.14),rgba(139,92,246,.16))!important;color:#831843!important}
+@media(max-height:660px){.ig-fs-stage{height:auto;max-height:100%;max-width:56vh}}
+
+/* Viewer Multi-Segment Progress, Pause Pill & Room Broadcast HUD */
+.ig-sprogs{
+  position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;
+  display:flex;gap:4px;z-index:4;
+}
+.ig-sp-seg{
+  flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden;
+}
+.ig-sp-seg i{display:block;height:100%;background:#fff;border-radius:3px}
+.ig-sh-nm{display:inline-flex;align-items:center;gap:4px}
+.ig-sh-go{
+  font-size:.72rem!important;font-weight:900;padding:5px 10px!important;border-radius:999px;
+  background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff;
+}
+.ig-st-paused{
+  position:absolute;top:calc(74px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+  z-index:6;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;
+  font-size:.74rem;font-weight:900;pointer-events:none;border:1px solid rgba(255,255,255,.18);
+}
+.sav.room-ch{border-color:#38bdf8!important}
+.sav.room-pub{border-color:#34d399!important}
+.ig-room-bcast{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;
+  border-radius:999px;background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(8px);color:#fff;
+}
+.ig-rb-txt{font-size:.76rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-rb-btn{
+  flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;cursor:pointer;
+  font:inherit;font-size:.74rem;font-weight:900;color:#fff;
+  background:linear-gradient(135deg,#38bdf8,#6366f1);
+}
+.ig-rb-btn.add{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888)}
+html.lite .ig-prog-hud,html.lite .ig-room-bcast{backdrop-filter:none!important}
+
+/* ===== Telegram-Exact Profile Floating Gifts (Glowing Aura Orbs + 4-Point Sparkles) ===== */
+.pf2-hero-tg{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;text-align:center!important;gap:8px!important;
+  padding:8px 6px 10px!important;min-height:0!important;
+}
+.pf2-tg-stage{
+  position:relative;width:100%;max-width:360px;height:152px;margin:0 auto;
+  display:grid;place-items:center;overflow:visible;
+}
+.pf2-tg-stage.edit{max-width:320px;height:132px}
+.pf2-tg-aura{
+  position:absolute;width:176px;height:176px;border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(circle,rgba(76,195,255,.18) 0%,rgba(168,85,247,.1) 42%,transparent 72%);
+}
+.pf2-tg-avcol{
+  position:relative;z-index:4;display:grid;place-items:center;width:118px;height:118px;
+}
+.pf2-tg-stage.edit .pf2-tg-avcol{width:100px;height:100px}
+.pf2-tg-avcol .pf2-orb-ring{
+  width:112px!important;height:112px!important;margin:0!important;
+  padding:3px;border-radius:50%;
+  background:rgba(255,255,255,.16);
+  box-shadow:0 12px 30px rgba(0,0,0,.38),0 0 0 1px rgba(255,255,255,.14);
+}
+.pf2-tg-stage.edit .pf2-tg-avcol .pf2-orb-ring{width:96px!important;height:96px!important}
+.pf2-tg-avcol .pf2-orb-ring.has-story{
+  background:linear-gradient(135deg,#f09433,#dc2743,#bc1888)!important;
+  box-shadow:0 10px 26px rgba(220,39,67,.35)!important;
+}
+.pf2-tg-avcol .pf2-top-crown{top:-18px!important;width:36px;height:25px;z-index:8}
+.pf2-tg-avcol .pf2-orb-vip{top:-10px!important;z-index:8;padding:1.5px 10px;font-size:.66rem}
+.pf2-tg-avcol .pf2-lvl-pill{bottom:-8px!important;left:50%!important;transform:translateX(-50%)!important;z-index:8;padding:2px 11px;font-size:.68rem}
+.pf2-tg-avcol .pf2-add-btn{right:-2px!important;bottom:4px!important;width:28px;height:28px;font-size:1rem;z-index:9}
+.pf2-tg-meta{
+  display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;max-width:360px;z-index:3;
+}
+.pf2-tg-meta .pf2-name-row{justify-content:center}
+.pf2-tg-meta .pf2-handle{margin-top:-2px}
+.pf2-tg-pills{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:2px;
+}
+.pf2-tg-pills .pf2-sub-box{
+  position:static!important;transform:none!important;min-width:0!important;max-width:none!important;
+  flex-direction:row!important;gap:5px!important;padding:4px 10px!important;border-radius:999px!important;
+}
+.pf2-tg-pills .pf2-sub-box em{display:none}
+.pf2-tg-meta .pf2-mini-row{justify-content:center;margin-top:2px}
+.pf2-tg-meta .pf2-story-pill{margin-top:4px}
+
+/* Soft Borderless Radial-Gradient Gift Aura Orbs (Screenshot 2 Exact Feel) */
+.pf2-charm.tg-orb{
+  position:absolute!important;
+  left:50%;top:50%;
+  width:52px!important;height:52px!important;
+  margin-left:-26px!important;margin-top:-26px!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:radial-gradient(circle at 50% 48%,
+    color-mix(in srgb,var(--cg,#7dd3fc) 44%,rgba(255,255,255,.18)) 0%,
+    color-mix(in srgb,var(--cgb,var(--cg,#7dd3fc)) 28%,transparent) 48%,
+    transparent 74%)!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+  display:grid!important;place-items:center!important;
+  cursor:pointer;z-index:5;
+  transform:scale(var(--s,1));
+  animation:tgOrbBob 3.8s ease-in-out infinite!important;
+  animation-delay:calc(var(--i,0) * -.65s)!important;
+  transition:transform .16s ease,filter .16s ease;
+}
+.pf2-tg-stage.edit .pf2-charm.tg-orb{
+  width:44px!important;height:44px!important;margin-left:-22px!important;margin-top:-22px!important;
+}
+.pf2-charm.tg-orb::before{
+  content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle,color-mix(in srgb,var(--cg,#7dd3fc) 32%,transparent) 0%,transparent 70%);
+  filter:blur(6px);opacity:.78;
+}
+.pf2-charm.tg-orb:active{filter:brightness(1.16);z-index:10}
+.pf2-charm.tg-orb .gm-wrap{
+  width:34px!important;height:34px!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+  display:grid!important;place-items:center!important;
+}
+.pf2-tg-stage.edit .pf2-charm.tg-orb .gm-wrap{width:28px!important;height:28px!important}
+.pf2-charm.tg-orb img,.pf2-charm.tg-orb video{
+  width:34px!important;height:34px!important;border-radius:8px!important;
+  object-fit:contain!important;background:transparent!important;
+  filter:drop-shadow(0 5px 10px rgba(0,0,0,.32));
+}
+.pf2-tg-stage.edit .pf2-charm.tg-orb img,.pf2-tg-stage.edit .pf2-charm.tg-orb video{
+  width:28px!important;height:28px!important;
+}
+.pf2-charm.tg-orb .prx-tgs,.pf2-charm.tg-orb .prx-ring-tgs{
+  width:32px!important;height:32px!important;filter:drop-shadow(0 4px 8px rgba(0,0,0,.28));
+}
+.pf2-charm.tg-orb .tg-ch-em,.pf2-charm.tg-orb .gm-fb-em{
+  font-size:1.52rem!important;line-height:1!important;
+  filter:drop-shadow(0 4px 9px rgba(0,0,0,.3));
+}
+@keyframes tgOrbBob{
+  0%,100%{transform:translateY(0) scale(var(--s,1))}
+  50%{transform:translateY(-5px) scale(calc(var(--s,1) * 1.03))}
+}
+
+/* Tiny Twinkling 4-Point Sparkle Stars Around Each Floating Gift Orb */
+.pf2-charm.tg-orb .tg-sp{
+  position:absolute;pointer-events:none;z-index:6;display:block;
+  width:9px;height:9px;
+  background:color-mix(in srgb,var(--cg,#ffffff) 52%,#ffffff 48%);
+  clip-path:polygon(50% 0%,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0% 50%,38% 38%);
+  opacity:.72;animation:tgStarTwk 2.6s ease-in-out infinite;
+}
+.pf2-charm.tg-orb .tg-sp.s1{top:-1px;left:2px;width:9px;height:9px;animation-delay:calc(var(--i,0) * -.4s)}
+.pf2-charm.tg-orb .tg-sp.s2{bottom:3px;right:-1px;width:7px;height:7px;animation-delay:calc(var(--i,0) * -.4s - 1.1s)}
+.pf2-charm.tg-orb .tg-sp.s3{top:10px;right:-6px;width:5px;height:5px;opacity:.55;animation-delay:calc(var(--i,0) * -.4s - 1.9s)}
+@keyframes tgStarTwk{
+  0%,100%{opacity:.22;transform:scale(.62) rotate(0deg)}
+  50%{opacity:.95;transform:scale(1.18) rotate(12deg)}
+}
+html.lite .pf2-charm.tg-orb{animation:none!important}
+html.lite .pf2-charm.tg-orb::before,html.lite .pf2-charm.tg-orb .tg-sp{display:none!important}
+
+/* Mini Gift Preview Icons Inside Profile Gifts Tab (Screenshot 2) */
+.pf2-tab-previews{
+  display:inline-flex;align-items:center;gap:1px;flex:none;vertical-align:middle;
+}
+.pf2-tab-mini-img{
+  width:18px;height:18px;object-fit:contain;border-radius:4px;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.22));
+  margin-inline-start:-2px;
+}
+.pf2-tab-mini-img:first-child{margin-inline-start:0}
+.pf2-tab-mini-em{font-style:normal;font-size:.82rem;line-height:1}
+
+/* Light-Theme Harmony for Centered Floating Gifts Hero */
+[data-theme="light"] .pf2-hero-tg .pf2-name{color:#0f172a!important;text-shadow:none!important}
+[data-theme="light"] .pf2-hero-tg .pf2-handle{color:#475569!important}
+[data-theme="light"] .pf2-tg-aura{
+  background:radial-gradient(circle,rgba(56,189,248,.16) 0%,rgba(168,85,247,.08) 44%,transparent 72%);
+}
+[data-theme="light"] .pf2-charm.tg-orb .tg-sp{
+  background:color-mix(in srgb,var(--cg,#38bdf8) 72%,#0f172a 14%);
+}
+
+/* ===== Telegram-Exact Collectible Gift Detail Bottom Sheet (Screenshot 1) ===== */
+.tgs.tgs-tg-mode{
+  align-items:flex-end!important;justify-content:center!important;
+  background:rgba(4,8,18,.68)!important;padding:max(32px,5dvh) 0 0!important;
+}
+html body .tgs.tgs-tg-mode .tgs-sh.tgs-tg-sh{
+  width:100%!important;max-width:520px!important;max-height:92dvh!important;
+  padding:0!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  border-radius:26px 26px 0 0!important;
+  border:0!important;
+  background:#0f172a!important;
+  color:#f1f5f9!important;
+  box-shadow:0 -18px 56px rgba(0,0,0,.64)!important;
+  text-align:center;direction:rtl;
+}
+html body .tgs.tgs-tg-mode .tgs-sh.tgs-tg-sh::before{display:none!important;content:none!important}
+[data-theme="light"] .tgs.tgs-tg-mode .tgs-sh.tgs-tg-sh{
+  background:#ffffff!important;color:#0f172a!important;
+  box-shadow:0 -14px 44px rgba(15,23,42,.26)!important;
+}
+.tgs-hero-top{
+  position:relative;overflow:hidden;
+  padding:10px 18px 20px;
+  background:radial-gradient(88% 68% at 50% 24%,color-mix(in srgb,var(--a,#9d5d96) 74%,#ffffff 26%) 0%,var(--a,#9d5d96) 44%,var(--b,#6d3a68) 100%);
+  color:#ffffff;display:flex;flex-direction:column;align-items:center;
+}
+.tgs-hero-top .tgs-pat{
+  position:absolute;inset:0;z-index:0;opacity:.76!important;pointer-events:none;
+  background-repeat:repeat;background-position:0 0;background-size:108px 94px;
+  animation:none!important;
+}
+.tgs-hero-top .tgs-holo{opacity:.24;z-index:1}
+.tgs-hero-top .tgs-hd{position:relative;z-index:3;width:42px;height:4px;border-radius:99px;background:rgba(255,255,255,.5);margin:0 auto 10px}
+.tgs-hero-top .tgs-xbtn{
+  position:absolute;top:12px;inset-inline-start:12px;inset-inline-end:auto;z-index:6;
+  width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:#fff;
+  display:grid;place-items:center;font-size:.9rem;font-weight:900;cursor:pointer;
+}
+.tgs-mbtn{
+  position:absolute;top:12px;inset-inline-end:12px;z-index:6;
+  width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:#fff;
+  display:grid;place-items:center;font-size:1.15rem;font-weight:900;cursor:pointer;line-height:1;
+}
+.tgs-pop{
+  position:absolute;top:48px;inset-inline-end:12px;z-index:12;min-width:176px;
+  background:#1e293b;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:6px;
+  box-shadow:0 14px 34px rgba(0,0,0,.46);display:flex;flex-direction:column;gap:2px;text-align:right;
+}
+[data-theme="light"] .tgs-pop{background:#ffffff;border-color:#e2e8f0;box-shadow:0 14px 34px rgba(15,23,42,.2)}
+.tgs-pop button{
+  height:36px;padding:0 10px;border:0;border-radius:10px;background:transparent;
+  color:#f1f5f9;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;text-align:right;
+}
+[data-theme="light"] .tgs-pop button{color:#0f172a}
+.tgs-pop button:active{background:rgba(56,189,248,.16)}
+.tgs-pop button.danger{color:#fb7185}
+[data-theme="light"] .tgs-pop button.danger{color:#e11d48}
+.tgs-hero-top .tgs-art{height:166px!important;margin:2px 0 6px!important;position:relative;z-index:3}
+.tgs-hero-top .tgs-t{
+  position:relative;z-index:3;font-size:1.38rem!important;font-weight:900;margin-top:2px;
+  color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.28);display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;
+}
+.tgs-hero-top .tgs-ser{font-style:normal;font-size:1.05rem;font-weight:700;opacity:.76}
+.tgs-hero-top .tgs-s{position:relative;z-index:3;font-size:.88rem;color:rgba(255,255,255,.88);margin-top:2px;font-weight:600}
+
+.tgs-body{
+  padding:14px 14px calc(18px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:12px;
+}
+.tgs-body .tgs-msg{
+  margin:0!important;padding:10px 12px;border-radius:14px;text-align:right;
+  background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.22);color:inherit;
+}
+[data-theme="light"] .tgs-body .tgs-msg{background:#f0f9ff;border-color:#bae6fd;color:#0f172a}
+
+/* Crisp Rounded Key-Value Table (Matches Screenshot 1 Exactly) */
+.tgs-tbl{
+  width:100%;border-radius:14px;overflow:hidden;
+  border:1px solid rgba(148,163,184,.22);
+  background:rgba(30,41,59,.56);
+}
+[data-theme="light"] .tgs-tbl{
+  border-color:#e2e8f0;background:#ffffff;
+}
+.tgs-tr{
+  display:grid;grid-template-columns:92px 1fr;align-items:stretch;
+  border-bottom:1px solid rgba(148,163,184,.18);min-height:42px;
+}
+[data-theme="light"] .tgs-tr{border-bottom-color:#e5e7eb}
+.tgs-tr:last-child{border-bottom:0}
+.tgs-tk{
+  padding:9px 12px;display:flex;align-items:center;justify-content:flex-start;
+  font-size:.84rem;font-weight:700;color:#cbd5e1;
+  border-inline-end:1px solid rgba(148,163,184,.18);
+  background:rgba(15,23,42,.34);text-align:right;
+}
+[data-theme="light"] .tgs-tk{
+  color:#334155;border-inline-end-color:#e5e7eb;background:#f8fafc;
+}
+.tgs-tv{
+  padding:8px 12px;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:7px;
+  font-size:.88rem;font-weight:700;color:#f8fafc;text-align:right;min-width:0;
+}
+[data-theme="light"] .tgs-tv{color:#0f172a}
+.tgs-link{
+  border:0;background:transparent;padding:0;margin:0;color:#38bdf8;
+  font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;
+}
+[data-theme="light"] .tgs-link{color:#0284c7}
+.tgs-owh{font-size:.76rem;color:#94a3b8;font-weight:600}
+.tgs-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;
+  background:rgba(56,189,248,.16);color:#7dd3fc;line-height:1.35;
+}
+[data-theme="light"] .tgs-pill{background:#e0f2fe;color:#0284c7}
+.tgs-pill.muted{background:rgba(148,163,184,.16);color:#cbd5e1}
+[data-theme="light"] .tgs-pill.muted{background:#f1f5f9;color:#475569}
+.tgs-pill.rar{
+  background:color-mix(in srgb,var(--rc,#f59e0b) 20%,transparent);
+  color:color-mix(in srgb,var(--rc,#f59e0b) 82%,#ffffff);
+}
+[data-theme="light"] .tgs-pill.rar{
+  background:color-mix(in srgb,var(--rc,#f59e0b) 16%,#ffffff);
+  color:color-mix(in srgb,var(--rc,#f59e0b) 85%,#0f172a);
+}
+.tgs-qty{font-size:.84rem;font-weight:700;opacity:.92}
+.tgs-val{font-size:.9rem;font-weight:900}
+
+.tgs-body .tgs-acts{
+  display:flex;flex-direction:column;gap:8px;margin-top:2px!important;padding-bottom:4px!important;width:100%;
+}
+.tgs-body .tgs-subacts{display:flex;gap:6px;width:100%;justify-content:center;flex-wrap:wrap}
+.tgs-body .tgs-sub-btn{
+  flex:1;min-width:96px;min-height:38px;border-radius:12px;
+  background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.24);
+  color:#e2e8f0;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;
+}
+[data-theme="light"] .tgs-body .tgs-sub-btn{
+  background:#f1f5f9;border-color:#e2e8f0;color:#1e293b;
+}
+.tgs-body .tgs-sub-btn.pin{
+  background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.36);color:#7dd3fc;
+}
+[data-theme="light"] .tgs-body .tgs-sub-btn.pin{
+  background:#e0f2fe;border-color:#bae6fd;color:#0369a1;
+}
+.tgs-body .tgs-sub-btn.del{
+  background:rgba(244,63,94,.16);border-color:rgba(251,113,133,.34);color:#fda4af;
+}
+[data-theme="light"] .tgs-body .tgs-sub-btn.del{
+  background:#ffe4e6;border-color:#fecdd3;color:#be123c;
+}
+.tgs-ok{
+  width:100%;min-height:48px;border:0;border-radius:999px;cursor:pointer;
+  background:#2395e8;color:#ffffff;font:inherit;font-size:1rem;font-weight:900;
+  box-shadow:0 8px 20px rgba(35,149,232,.34);transition:transform .14s ease,filter .14s ease;
+}
+.tgs-ok:active{transform:scale(.98);filter:brightness(.96)}
+
+/* ===== Creator-Only Story Destination Chooser & Header Pill ===== */
+#igFullStudio{z-index:360!important}
+#btnRoomStory:not(.hidden){
+  width:auto!important;min-width:0!important;height:34px!important;padding:0 10px!important;
+  border-radius:999px!important;display:inline-flex!important;align-items:center!important;gap:4px!important;
+  background:linear-gradient(135deg,rgba(236,72,153,.24),rgba(99,102,241,.28))!important;
+  border:1px solid rgba(244,114,182,.52)!important;color:#fff!important;
+  font:inherit!important;font-size:.7rem!important;font-weight:900!important;white-space:nowrap!important;
+}
+#btnRoomStory.has-live{
+  background:linear-gradient(135deg,#ec4899,#6366f1)!important;border-color:transparent!important;
+  box-shadow:0 4px 14px rgba(236,72,153,.38)!important;
+}
+[data-theme="light"] #btnRoomStory:not(.hidden):not(.has-live){
+  color:#831843!important;background:linear-gradient(135deg,rgba(236,72,153,.14),rgba(99,102,241,.16))!important;
+}
+.rm-st-pill-ic{font-size:.82rem;line-height:1}
+.rm-st-pill-tx{line-height:1}
+
+.st-pick-ov{
+  position:fixed;inset:0;z-index:355;background:rgba(4,8,18,.68);
+  display:flex;align-items:flex-end;justify-content:center;animation:aF .18s ease;
+}
+.st-pick-sh{
+  width:100%;max-width:480px;border-radius:26px 26px 0 0;direction:rtl;
+  padding:10px 16px calc(22px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#111b33,#0a1224);color:#f8fafc;
+  border-top:1px solid rgba(148,163,184,.28);box-shadow:0 -18px 46px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;gap:8px;text-align:center;
+}
+[data-theme="light"] .st-pick-sh{
+  background:#ffffff;color:#0f172a;border-top-color:#e2e8f0;
+  box-shadow:0 -14px 36px rgba(15,23,42,.22);
+}
+.st-pick-hd{width:42px;height:4px;border-radius:99px;background:rgba(148,163,184,.48);margin:2px auto 6px}
+.st-pick-sh h3{margin:0;font-size:1.05rem;font-weight:900}
+.st-pick-sub{margin:0 0 6px;font-size:.76rem;color:#94a3b8;line-height:1.5}
+[data-theme="light"] .st-pick-sub{color:#64748b}
+.st-pick-list{display:flex;flex-direction:column;gap:8px}
+.st-pick-it{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;
+  border:1px solid rgba(148,163,184,.22);background:rgba(255,255,255,.06);
+  color:inherit;font:inherit;cursor:pointer;text-align:right;transition:transform .14s ease;
+}
+[data-theme="light"] .st-pick-it{background:#f8fafc;border-color:#e2e8f0}
+.st-pick-it:active{transform:scale(.98)}
+.st-pick-it i{
+  width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;
+  font-style:normal;font-size:1.25rem;
+}
+.st-pick-it.self i{background:linear-gradient(135deg,#ec4899,#8b5cf6)}
+.st-pick-it.ch i{background:linear-gradient(135deg,#38bdf8,#4f46e5)}
+.st-pick-it.pub i{background:linear-gradient(135deg,#fbbf24,#10b981)}
+.st-pick-it span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.st-pick-it b{font-size:.9rem;font-weight:900}
+.st-pick-it small{font-size:.72rem;color:#94a3b8}
+[data-theme="light"] .st-pick-it small{color:#64748b}
+.st-pick-it em{font-style:normal;font-size:1.2rem;opacity:.55}
+.st-pick-cancel{
+  margin-top:4px;min-height:44px;border-radius:14px;border:1px solid rgba(148,163,184,.22);
+  background:transparent;color:inherit;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer;
+}
 </style>
 </body>
 </html>
