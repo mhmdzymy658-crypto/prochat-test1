@@ -4332,7 +4332,25 @@ html body #splash.hidden{display:none!important}
     <p class="auth-hint" id="authHint">با یک حساب وارد شو و با دوستات نقاشی کن 🎨</p>
     <div class="err" id="authErr"></div>
     <button class="btn" id="authBtn">ورود</button>
+    <button type="button" class="auth-chg-pill" id="authChgBtn">✨ مشاهده تغییرات بروزرسانی جدید</button>
     <button class="btn ghost hidden" id="authCancel">انصراف و برگشت به حساب فعلی</button>
+  </div>
+</div>
+
+<!-- مودال تغییرات بروزرسانی قبل از ورود -->
+<div id="pcChangelogOv" class="pc-chg-ov hidden" role="dialog" aria-modal="true" aria-labelledby="pcChgTitle">
+  <div class="pc-chg-card">
+    <div class="pc-chg-badge">✨ نسخه جدید ۲.۰.۰</div>
+    <h2 id="pcChgTitle" class="pc-chg-title">تغییرات بروزرسانی پرو چت</h2>
+    <p class="pc-chg-sub">امکانات و بهبودهای تازه آماده است:</p>
+    <ul class="pc-chg-list">
+      <li><i>🎨</i><div><b>ظاهر روشن، کپسولی و مدرن</b><small>طراحی تازه صفحات اصلی، دکمه‌های کپسولی و خوانایی بهتر</small></div></li>
+      <li><i>📸</i><div><b>اصلاح کامل آپلود استوری</b><small>آپلود واقعی و پایدار ویدیو و عکس بدون پرش نوار پیشرفت</small></div></li>
+      <li><i>🛡</i><div><b>تایید عکس پروفایل توسط سازنده</b><small>عکس‌های پروفایل و گالری پس از تایید سازنده فعال می‌شوند</small></div></li>
+      <li><i>🎵</i><div><b>تفکیک دکمه‌های بالای چت و موزیک</b><small>چیدمان مرتب دکمه‌های تماس، جستجو، استوری و موزیک بدون تداخل</small></div></li>
+      <li><i>👤</i><div><b>رفع سیاه شدن پروفایل و پایداری تماس گروهی</b><small>نمایش سریع پروفایل و کنترل تماس گروهی چت‌روم</small></div></li>
+    </ul>
+    <button type="button" class="btn pc-chg-go" id="pcChgClose">ورود و ادامه ✨</button>
   </div>
 </div>
 
@@ -4392,15 +4410,17 @@ html body #splash.hidden{display:none!important}
       <button class="icon back" id="back" aria-label="بازگشت">➜</button>
       <div class="av" id="hAv"></div>
       <div class="t clickable" id="hInfo"><b id="hTitle"></b><small id="hSub"></small></div>
-      <button class="icon dmb g dmonly" id="btnDmG" aria-label="ارسال بازی"><i class="pc-ico-ph" data-ico="games" data-alt="🎮">🎮</i></button><button class="icon dmb dmonly" id="btnDmM" aria-label="منو">☰</button>
-      <button class="icon hidden" id="btnCall" aria-label="تماس صوتی" title="تماس صوتی"><i class="pc-ico-ph" data-ico="phone" data-alt="📞">📞</i></button>
-      <button class="icon" id="btnMus" aria-label="موسیقی" title="موسیقی چت روم"><i class="pc-ico-ph" data-ico="music" data-alt="🎵">🎵</i></button>
-      <button class="icon" id="btnWall" aria-label="زمینه‌ی چت" title="زمینه‌ی چت"><i class="pc-ico-ph" data-ico="palette" data-alt="🎨">🎨</i></button>
-      <button class="icon hidden" id="btnRoomEmo" aria-label="ایموجی چت روم" title="ایموجی کنار اسم چت روم"><i class="pc-ico-ph" data-ico="sparkles" data-alt="✨">✨</i></button>
-      <button class="icon hidden" id="btnRoomStory" aria-label="استوری اتاق" title="استوری کانال یا گپ عمومی"><i class="pc-ico-ph" data-ico="postino" data-alt="📸">📸</i></button>
-      <button class="icon" id="btnSearch" title="جستجو در پیام‌ها" aria-label="جستجو در پیام‌ها"><i class="pc-ico-ph" data-ico="search" data-alt="⌕">⌕</i></button>
-      <button class="icon hidden" id="btnRoomMusic" title="موزیک روم" aria-label="موزیک روم"><i class="pc-ico-ph" data-ico="music" data-alt="🎵">🎵</i></button>
-      <button class="icon hidden" id="btnDelChat" aria-label="حذف چت" title="حذف چت"><i class="pc-ico-ph" data-ico="trash" data-alt="🗑">🗑</i></button>
+      <div class="head-acts">
+        <button class="icon dmb g dmonly" id="btnDmG" aria-label="ارسال بازی"><i class="pc-ico-ph" data-ico="games" data-alt="🎮">🎮</i></button><button class="icon dmb dmonly" id="btnDmM" aria-label="منو">☰</button>
+        <button class="icon hidden" id="btnCall" aria-label="تماس صوتی" title="تماس صوتی"><i class="pc-ico-ph" data-ico="phone" data-alt="📞">📞</i></button>
+        <button class="icon" id="btnMus" aria-label="موسیقی" title="موسیقی چت روم"><i class="pc-ico-ph" data-ico="music" data-alt="🎵">🎵</i></button>
+        <button class="icon" id="btnWall" aria-label="زمینه‌ی چت" title="زمینه‌ی چت"><i class="pc-ico-ph" data-ico="palette" data-alt="🎨">🎨</i></button>
+        <button class="icon hidden" id="btnRoomEmo" aria-label="ایموجی چت روم" title="ایموجی کنار اسم چت روم"><i class="pc-ico-ph" data-ico="sparkles" data-alt="✨">✨</i></button>
+        <button class="icon hidden" id="btnRoomStory" aria-label="استوری اتاق" title="استوری کانال یا گپ عمومی"><i class="pc-ico-ph" data-ico="postino" data-alt="📸">📸</i></button>
+        <button class="icon" id="btnSearch" title="جستجو در پیام‌ها" aria-label="جستجو در پیام‌ها"><i class="pc-ico-ph" data-ico="search" data-alt="⌕">⌕</i></button>
+        <button class="icon hidden" id="btnRoomMusic" title="موزیک روم" aria-label="موزیک روم"><i class="pc-ico-ph" data-ico="music" data-alt="🎵">🎵</i></button>
+        <button class="icon hidden" id="btnDelChat" aria-label="حذف چت" title="حذف چت"><i class="pc-ico-ph" data-ico="trash" data-alt="🗑">🗑</i></button>
+      </div>
     </div>
     <div id="vcRoomBar" class="vc-rbar hidden"></div>
     <div id="musBar" class="hidden"><div class="eq"><i></i><i></i><i></i><i></i></div><div class="mt" id="musT"></div><button id="musB" aria-label="قبلی">⏮</button><button id="musP" aria-label="پخش">▶</button><button id="musN" aria-label="بعدی">⏭</button><button id="musX" aria-label="بستن">✕</button></div>
@@ -6442,7 +6462,7 @@ const hhmm = ms => fa(new Date(ms).toLocaleTimeString('fa-IR', { hour: '2-digit'
 const avatarHtml = u => {
   const self = me && u?.uid === me.uid;
   const locked = u?.hidePhoto && !self && !(typeof isAdmin === 'function' && isAdmin());
-  const src = locked ? '' : (u?.photo || (self ? u.photoPending : '') || '');
+  const src = locked ? '' : (u?.photo || '');
   if (!src) return esc(Array.from((u?.name || '?').trim())[0] || '?');
   // عکس همیشه داخل دایره برش می‌خورد
   return `<img class="av-photo" src="${src}" alt="" decoding="async" draggable="false">`;
@@ -7481,6 +7501,23 @@ $('authBtn').onclick = async () => {
 };
 [$('inId'), $('inPass'), $('inName'), $('inInvite')].filter(Boolean).forEach(i => i && i.addEventListener('keydown', e => e.key === 'Enter' && $('authBtn').click()));
 
+const PC_CHANGELOG_KEY = 'pc_changelog_seen_2_0_0';
+function pcShowChangelog(force = false) {
+  try {
+    if (!force && localStorage.getItem(PC_CHANGELOG_KEY) === '1') return;
+    const ov = $('pcChangelogOv');
+    if (ov) ov.classList.remove('hidden');
+  } catch (_) {}
+}
+function pcCloseChangelog() {
+  try { localStorage.setItem(PC_CHANGELOG_KEY, '1'); } catch (_) {}
+  const ov = $('pcChangelogOv');
+  if (ov) ov.classList.add('hidden');
+}
+if ($('pcChgClose')) $('pcChgClose').onclick = pcCloseChangelog;
+if ($('pcChangelogOv')) $('pcChangelogOv').addEventListener('click', e => { if (e.target === $('pcChangelogOv')) pcCloseChangelog(); });
+if ($('authChgBtn')) $('authChgBtn').onclick = () => pcShowChangelog(true);
+
 const showAuthScreen = (force) => {
   // فقط کاربر جدید / بدون نشست
   if (force) { window.__pcForceAuth = true; try { localStorage.removeItem('pc_auto'); } catch(_){} }
@@ -7490,6 +7527,7 @@ const showAuthScreen = (force) => {
   const au=$('auth'); if(au){ au.classList.remove('hidden'); au.style.display=''; }
   $('app').classList.add('hidden');
   const btn = $('authBtn'); if (btn) { btn.disabled = false; btn.textContent = mode === 'reg' ? 'ساخت حساب ✨' : 'ورود'; }
+  pcShowChangelog(false);
 };
 const keepIn = on => { try { on ? localStorage.setItem('pc_auto', '1') : localStorage.removeItem('pc_auto'); } catch {} };
 /* اگر به هر دلیل ورود بازیابی نشد، بعد از ۱۲ ثانیه صفحه ورود نشان داده شود */
@@ -7619,6 +7657,7 @@ async function boot0(u) {
   // Ensure the home content is painted after `me` is populated.
   try { hubOn = true; $('side')?.classList.add('hubon'); hubPaint(); } catch (e) { console.warn('Pro Chat home render:', e); }
   startPresence(); startSession(); listenAll(); openRoom('public');
+  pcShowChangelog(false);
   setTimeout(() => {
     if (!me || me.uid !== u.uid) return;
     try { listenGroupReqs(); } catch (_) {}
@@ -10097,14 +10136,22 @@ function maybeWelcome() {
       const url = await uploadAvatar(p || f);
       if (!url) return toast('آپلود عکس نشد');
       p = url;
-      const g = [...(me.gallery || [])];
-      if (me.photo && !g.includes(me.photo)) g.unshift(me.photo);
-      const gallery = [p, ...g.filter(x => x !== p)].slice(0, 4);
-      await updateDoc(doc(db, 'users', me.uid), { photo: p, gallery, photoAt: serverNow(), photoPending: '', photoRejected: 0, photoMode: '' });
-      me.photo = p; me.gallery = gallery; me.photoAt = serverNow(); me.photoPending = '';
-      if (users[me.uid]) { users[me.uid].photo = p; users[me.uid].gallery = gallery; }
-      try { paintMe(); } catch (_) {}
-      toast('عکس پروفایل ذخیره شد ✨');
+      if (isAdmin()) {
+        const g = [...(me.gallery || [])];
+        if (me.photo && !g.includes(me.photo)) g.unshift(me.photo);
+        const gallery = [p, ...g.filter(x => x !== p)].slice(0, 4);
+        await updateDoc(doc(db, 'users', me.uid), { photo: p, gallery, photoAt: serverNow(), photoPending: '', photoRejected: 0, photoMode: '' });
+        me.photo = p; me.gallery = gallery; me.photoAt = serverNow(); me.photoPending = '';
+        if (users[me.uid]) { users[me.uid].photo = p; users[me.uid].gallery = gallery; users[me.uid].photoPending = ''; }
+        try { paintMe(); } catch (_) {}
+        toast('عکس پروفایل ذخیره شد ✨');
+      } else {
+        await updateDoc(doc(db, 'users', me.uid), { photoPending: p, photoMode: 'main', photoRejected: 0, photoReqAt: serverNow() });
+        me.photoPending = p; me.photoMode = 'main'; me.photoRejected = 0;
+        if (users[me.uid]) { users[me.uid].photoPending = p; users[me.uid].photoMode = 'main'; users[me.uid].photoRejected = 0; }
+        try { paintMe(); } catch (_) {}
+        toast('⏳ عکس پروفایل برای تایید سازنده ارسال شد؛ پس از تایید نمایش داده می‌شود');
+      }
       closeModal();
     } catch { toast('عکس خوانده نشد. یک عکس JPG یا PNG انتخاب کنید.'); }
   };
@@ -11075,7 +11122,7 @@ function pf2EditPreview(d) {
       <div class="pf2-tg-avcol">
         ${d.vip ? '<div class="pf2-orb-vip">VIP</div>' : pf2SvgCrown('pf2-top-crown')}
         <label for="fileAvatar" class="pf2-orb-ring pf2-av-edit" title="تغییر عکس پروفایل">
-          <div class="av lg" id="pfAv">${avatarHtml(d)}</div>
+          <div class="av lg" id="pfAv">${d.photo ? `<img class="av-photo" src="${d.photo}" alt="" decoding="async" draggable="false">` : avatarHtml(d)}</div>
           <span class="pf2-cam-pill">📷</span>
         </label>
         <div class="pf2-lvl-pill"><span>سطح ${fa(lv)}</span><span class="pf2-star">★</span></div>
@@ -11087,6 +11134,7 @@ function pf2EditPreview(d) {
         ${profTick(d) || pf2VerifiedSeal()}
       </div>
       <div class="pf2-handle">${hid(d)}</div>
+      ${(!isAdmin() && (d._pendPreview || d.photoPending)) ? '<div class="pf2-pend-note">⏳ عکس پروفایل جدید پس از تایید سازنده نمایش داده می‌شود</div>' : ''}
       <div class="pf2-tg-pills">
         <div class="pf2-vip-pill">${pf2SvgCrown('pf2-pill-cr')}<span>${esc(vipLabel)}</span></div>
         <div class="pf2-league-pill" style="cursor:default"><span class="pf2-lg-ico">🏆</span><span>لیگ ${esc(L.n)}</span></div>
@@ -12317,6 +12365,7 @@ function showProfile(uid, tab) {
             <div class="pf2-handle">${hid(u)}</div>
             ${moodVal ? `<button type="button" class="pf2-mood-pill${self ? ' is-self' : ''}" id="pfMoodPill">${esc(moodVal)}</button>` : (self ? `<button type="button" class="pf2-mood-pill is-empty is-self" id="pfMoodPill">＋ افزودن وضعیت لحظه‌ای</button>` : '')}
             ${(() => { const bi = safeTry(() => effectiveBanInfo(u), null); return bi ? `<div class="pf2-ban-note">🚫 ${u.deleted ? 'حساب حذف‌شده' : bi.why === 'dual' ? 'مسدود (ورود هم‌زمان)' : (bi.perm || !bi.until ? 'حساب مسدود دائمی' : 'مسدود موقت (' + esc(banRemainingText(bi.until)) + ')')}</div>` : (typeof isMuted === 'function' && isMuted(u)) ? `<div class="pf2-ban-note mute">🔇 ساکت تا ${esc(piTime(u.mutedUntil))}</div>` : ''; })()}
+            ${(self && !isAdmin() && u.photoPending) ? '<div class="pf2-pend-note">⏳ عکس پروفایل جدید شما در انتظار تایید سازنده است</div>' : ''}
             <div class="pf2-tg-pills">
               <div class="pf2-vip-pill">${pf2SvgCrown('pf2-pill-cr')}<span>${esc(vipLabel)}</span></div>
               <button type="button" class="pf2-league-pill" data-leagues="${esc(u.uid)}">
@@ -12734,8 +12783,9 @@ function editProfile() {
       const url = await uploadAvatar(raw || f);
       if (!url) return toast('آپلود عکس نشد؛ دوباره تلاش کن');
       d.photo = url;
+      if (!isAdmin()) d._pendPreview = true;
       paint();
-      toast('عکس آماده است — «ذخیره» را بزن ✨');
+      toast(isAdmin() ? 'عکس آماده است — «ذخیره» را بزن ✨' : 'عکس آماده است — با زدن «ذخیره» برای تایید سازنده ارسال می‌شود ⏳');
     } catch (err) {
       console.warn(err);
       toast('عکس خوانده نشد. یک عکس JPG یا PNG انتخاب کنید.');
@@ -12809,15 +12859,18 @@ function editProfile() {
       await updateDoc(doc(db, 'users', me.uid), patch);
       me.charms = charms; me.bgPhoto = patch.bgPhoto; me.msgBg = patch.msgBg;
       if (patch.photo !== undefined) me.photo = patch.photo;
+      if (patch.photoPending !== undefined) { me.photoPending = patch.photoPending; me.photoMode = patch.photoMode || 'main'; me.photoRejected = 0; }
       if (users[me.uid]) {
         users[me.uid].charms = charms;
         users[me.uid].bgPhoto = patch.bgPhoto;
         users[me.uid].msgBg = patch.msgBg;
         if (patch.photo !== undefined) users[me.uid].photo = patch.photo;
+        if (patch.photoPending !== undefined) { users[me.uid].photoPending = patch.photoPending; users[me.uid].photoMode = patch.photoMode || 'main'; users[me.uid].photoRejected = 0; }
         Object.assign(users[me.uid], { name: patch.name, bio: patch.bio, title: patch.title, badge: patch.badge, banner: patch.banner, frame: patch.frame });
       }
       try { paintMe(); } catch (_) {}
-      closeModal(); toast('پروفایل ذخیره شد ✨');
+      closeModal();
+      toast(patch.photoPending ? 'پروفایل ذخیره شد ⏳ عکس جدید پس از تایید سازنده نمایش داده می‌شود' : 'پروفایل ذخیره شد ✨');
       try { showProfile(me.uid); } catch (_) {}
     } catch (err) {
       console.warn(err);
@@ -16647,9 +16700,9 @@ function renderAdmin() {
   $('admTabs').querySelector('[data-t="tx"]').textContent = '🧾 رسید پیگیری' + (ordPendN ? ` (${fa(ordPendN)})` : '');
   const stBtn = $('admTabs').querySelector('[data-t="stafflog"]');
   if (stBtn) stBtn.textContent = '🛡 کارنامه ناظرها' + (staffLogCache.length ? ` (${fa(staffLogCache.length)})` : '');
-  $('admTabs').querySelectorAll('[data-t="reqs"],[data-t="bot"],[data-t="elim"],[data-t="tx"],[data-t="events"]').forEach(b => b.classList.toggle('hidden', !isAdmin()));
+  $('admTabs').querySelectorAll('[data-t="reqs"],[data-t="photos"],[data-t="bot"],[data-t="elim"],[data-t="tx"],[data-t="events"]').forEach(b => b.classList.toggle('hidden', !isAdmin()));
   if (stBtn) stBtn.classList.toggle('hidden', !canViewStaffLog());
-  if (!isAdmin() && !['users', 'analytics', 'photos', 'reports', ...(canViewStaffLog() ? ['stafflog'] : [])].includes(admTab)) admTab = 'users';
+  if (!isAdmin() && !['users', 'analytics', 'reports', ...(canViewStaffLog() ? ['stafflog'] : [])].includes(admTab)) admTab = 'users';
   $('admTabs').querySelector('[data-t="reports"]').textContent = '🚩 گزارش‌ها' + (reportsOpen.length ? ` (${fa(reportsOpen.length)})` : '');
   $('admTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === admTab));
   const pp = pendingPhotos().length; $('admTabs').querySelector('[data-t="photos"]').textContent = '🖼 عکس‌ها' + (pp ? ` (${fa(pp)})` : '');
@@ -18380,16 +18433,22 @@ const canChangeBalance = (u) => isAdmin() || (staffRoleOf(u || me) === 'senior' 
 const photoPatch = d => {
   if (!d || d.photo === undefined) return {};
   if (d.photo === (me && me.photo)) return {};
-  return { photo: d.photo || '', photoPending: '', photoRejected: 0, photoAt: Date.now(), photoMode: '' };
+  if (isAdmin()) return { photo: d.photo || '', photoPending: '', photoRejected: 0, photoAt: Date.now(), photoMode: '' };
+  if (!d.photo) return { photo: '', photoPending: '', photoRejected: 0, photoMode: '' };
+  return { photoPending: d.photo, photoMode: 'main', photoRejected: 0, photoReqAt: Date.now() };
 };
-const pendingPhotos = () => Object.values(users).filter(u => u.photoPending);
+const pendingPhotos = () => Object.values(users).filter(u => u && u.photoPending);
 function updateAdmBadge() {
   if (!me || !isStaff()) return;
   const ordPendN = isAdmin() ? [...coinOrdersList, ...pcOrdReadLocal()].filter((x, i, a) => x && x.status === 'pending' && a.findIndex(y => y && y.id === x.id) === i).length : 0;
-  const n = pendingPhotos().length + reportsOpen.length + (isAdmin() ? (groupReqsPending.length + ordPendN) : 0);
+  const n = (isAdmin() ? pendingPhotos().length : 0) + reportsOpen.length + (isAdmin() ? (groupReqsPending.length + ordPendN) : 0);
   $('admN').textContent = fa(n); $('admN').classList.toggle('hidden', !n); $('modN').textContent = fa(n); $('modN').classList.toggle('hidden', !n);
 }
 function renderPhotos() {
+  if (!isAdmin()) {
+    $('admList').innerHTML = '<p class="empty" style="padding:30px">فقط سازنده می‌تواند عکس‌های پروفایل را تایید کند 👑</p>';
+    return;
+  }
   const p = pendingPhotos();
   $('admList').innerHTML = p.length ? p.map(u => `<div class="areq"><div class="ph"><img src="${u.photoPending}" alt=""><div><b>${esc(u.name)}</b>${u.photoMode === 'add' && u.photo ? ' <small style="color:var(--gold2)">➕ عکس اضافه (گالری)</small>' : ''}<div style="color:var(--mut);font-size:.82rem">${hid(u)}</div></div></div>
     <div class="gbtns" style="margin-top:10px"><button class="btn" data-pa="${u.uid}">تایید ✓</button><button class="btn danger" data-pr="${u.uid}">رد ✕</button></div></div>`).join('')
@@ -18397,8 +18456,34 @@ function renderPhotos() {
 }
 async function photoClick(e) {
   const a = e.target.closest('[data-pa]'), r = e.target.closest('[data-pr]');
-  if (a) { const u = users[a.dataset.pa]; try { await updateDoc(doc(db, 'users', u.uid), (u.photoMode === 'add' && u.photo) ? { gallery: [...(u.gallery || []), u.photoPending].slice(0, 3), photoPending: '', photoMode: '' } : { photo: u.photoPending, photoPending: '', photoMode: '' }); toast('عکس تایید شد ✅'); } catch { toast('انجام نشد'); } return true; }
-  if (r) { try { await updateDoc(doc(db, 'users', r.dataset.pr), { photoPending: '', photoMode: '', photoRejected: Date.now() }); toast('عکس رد شد'); } catch { toast('انجام نشد'); } return true; }
+  if (!a && !r) return false;
+  if (!isAdmin()) { toast('⛔ فقط سازنده می‌تواند عکس پروفایل را تایید یا رد کند'); return true; }
+  if (a) {
+    const u = users[a.dataset.pa];
+    if (!u || !u.photoPending) return true;
+    const isAdd = (u.photoMode === 'add' && u.photo);
+    const upd = isAdd
+      ? { gallery: [...(u.gallery || []), u.photoPending].slice(0, 3), photoPending: '', photoMode: '', photoRejected: 0, photoAt: Date.now() }
+      : { photo: u.photoPending, photoPending: '', photoMode: '', photoRejected: 0, photoAt: Date.now() };
+    try {
+      await updateDoc(doc(db, 'users', u.uid), upd);
+      Object.assign(u, upd);
+      toast('عکس تایید شد ✅');
+      renderAdmin(); updateAdmBadge();
+    } catch { toast('انجام نشد'); }
+    return true;
+  }
+  if (r) {
+    const uid = r.dataset.pr;
+    const upd = { photoPending: '', photoMode: '', photoRejected: Date.now() };
+    try {
+      await updateDoc(doc(db, 'users', uid), upd);
+      if (users[uid]) Object.assign(users[uid], upd);
+      toast('عکس رد شد');
+      renderAdmin(); updateAdmBadge();
+    } catch { toast('انجام نشد'); }
+    return true;
+  }
   return false;
 }
 
@@ -20083,7 +20168,7 @@ function storyVideoDuration(file) {
     v.src = url;
   });
 }
-function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, method = 'POST') {
+function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, method = 'POST', asFormData = false) {
   return new Promise((resolve, reject) => {
     if (stopRef && stopRef.abort) return reject(new Error('abort'));
     const xhr = new XMLHttpRequest();
@@ -20116,14 +20201,16 @@ function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, m
     xhr.timeout = 90000;
     xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
     xhr.setRequestHeader('Authorization', 'Bearer ' + (token || SUPABASE_ANON_KEY));
-    xhr.setRequestHeader('x-upsert', 'true');
+    xhr.setRequestHeader('x-upsert', 'false');
     xhr.setRequestHeader('cache-control', '43200');
-    xhr.setRequestHeader('Content-Type', mime || 'application/octet-stream');
+    if (!asFormData) {
+      xhr.setRequestHeader('Content-Type', mime || 'application/octet-stream');
+    }
     xhr.upload.onprogress = e => {
       resetStall();
       const tot = e.lengthComputable && e.total > 0 ? e.total : (blob.size || 1);
-      const pct = Math.min(99, Math.max(1, Math.round((e.loaded / tot) * 100)));
-      if (onBytes) onBytes(pct, e.loaded, tot);
+      const pct = Math.min(92, Math.max(1, Math.round((e.loaded / tot) * 92)));
+      if (onBytes) onBytes(pct, Math.min(blob.size, e.loaded), blob.size || tot);
     };
     xhr.onload = () => {
       cleanup();
@@ -20144,7 +20231,14 @@ function xhrUploadStoryBucket(bucket, sp, blob, mime, token, onBytes, stopRef, m
     xhr.ontimeout = () => { cleanup(); if (!finished) { finished = true; reject(new Error('upload_timeout')); } };
     xhr.onabort = () => { cleanup(); if (!finished) { finished = true; reject(new Error('abort')); } };
     resetStall();
-    xhr.send(blob);
+    if (asFormData) {
+      const fd = new FormData();
+      fd.append('cacheControl', '43200');
+      fd.append('', blob, sp.split('/').pop() || 'story');
+      xhr.send(fd);
+    } else {
+      xhr.send(blob);
+    }
   });
 }
 const isStoryImageFile = f => !!f && (String(f.type || '').startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || ''));
@@ -20178,80 +20272,114 @@ async function uploadStoryWithProgress(sp, blob, mime, onPct, stopRef) {
     const { data } = await supa.auth.getSession();
     if (data && data.session && data.session.access_token) token = data.session.access_token;
   } catch (_) {}
+  if (!token || token === SUPABASE_ANON_KEY) {
+    try {
+      const rf = await supa.auth.refreshSession();
+      if (rf?.data?.session?.access_token) token = rf.data.session.access_token;
+    } catch (_) {}
+  }
   let refreshed = false;
   let lastErr = null;
+  let bestPct = 1;
+  let bestBytes = 0;
+  const emitPct = (p, sent, tot) => {
+    const nextP = Math.max(bestPct, Math.min(100, Math.round(p || 0)));
+    bestPct = nextP;
+    const safeTot = tot || blob.size || 1;
+    bestBytes = Math.max(bestBytes, Math.min(safeTot, sent || Math.round((nextP / 100) * safeTot)));
+    if (onPct) onPct(bestPct, bestBytes, safeTot);
+  };
+  const badSet = (window._pcBadStoryBuckets = window._pcBadStoryBuckets || new Set());
   const cached = window._pcStoryBucket;
-  const baseBuckets = ['stories', 'postino', 'chat'];
-  const buckets = cached && baseBuckets.includes(cached)
+  const baseBuckets = ['postino', 'chat', 'stories'];
+  const ordered = cached && baseBuckets.includes(cached)
     ? [cached, ...baseBuckets.filter(b => b !== cached)]
     : baseBuckets;
+  const buckets = ordered.filter(b => !badSet.has(b));
+  const tryBuckets = buckets.length ? buckets : baseBuckets;
   const isMissingBucket = err => {
     const msg = String(err && (err.message || err.error || err) || '');
     return err?.status === 404 || /bucket.*not\s*found|not\s*found/i.test(msg);
   };
-  for (const bucket of buckets) {
+  for (const bucket of tryBuckets) {
     if (stopRef && stopRef.abort) throw new Error('abort');
     try {
-      const res = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'POST');
+      const res = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, emitPct, stopRef, 'POST', true);
       window._pcStoryBucket = bucket;
       return res;
     } catch (e) {
       if (e && e.message === 'abort') throw e;
       lastErr = e;
-      if (isMissingBucket(e)) continue;
+      if (isMissingBucket(e)) { badSet.add(bucket); continue; }
       if ((e?.status === 401 || e?.status === 403) && !refreshed) {
         refreshed = true;
         try {
           const rf = await supa.auth.refreshSession();
           if (rf?.data?.session?.access_token) {
             token = rf.data.session.access_token;
-            const res2 = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'POST');
+            const res2 = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, emitPct, stopRef, 'POST', true);
             window._pcStoryBucket = bucket;
             return res2;
           }
         } catch (er) {
           lastErr = er;
-          if (isMissingBucket(er)) continue;
+          if (isMissingBucket(er)) { badSet.add(bucket); continue; }
         }
       }
-      if (e?.status === 400 || e?.status === 405 || e?.status === 409) {
+      if (e?.status === 400 || e?.status === 405 || e?.status === 415) {
         try {
-          const resPut = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, onPct, stopRef, 'PUT');
+          const resRaw = await xhrUploadStoryBucket(bucket, sp, blob, mime, token, emitPct, stopRef, 'POST', false);
           window._pcStoryBucket = bucket;
-          return resPut;
-        } catch (ep) {
-          if (ep && ep.message === 'abort') throw ep;
-          lastErr = ep;
-          if (isMissingBucket(ep)) continue;
+          return resRaw;
+        } catch (eraw) {
+          if (eraw && eraw.message === 'abort') throw eraw;
+          lastErr = eraw;
+          if (isMissingBucket(eraw)) { badSet.add(bucket); continue; }
         }
       }
       try {
         if (stopRef && stopRef.abort) throw new Error('abort');
-        let simPct = 10;
+        let simPct = Math.max(15, bestPct);
         const beat = setInterval(() => {
-          simPct = Math.min(90, simPct + 8);
-          if (onPct) onPct(simPct, Math.round((simPct / 100) * blob.size), blob.size);
-        }, 450);
+          simPct = Math.min(92, simPct + 4);
+          emitPct(simPct, Math.round((simPct / 100) * blob.size), blob.size);
+        }, 550);
         try {
           const up = await Promise.race([
-            supa.storage.from(bucket).upload(sp, blob, { contentType: mime, cacheControl: '43200', upsert: true }),
+            supa.storage.from(bucket).upload(sp, blob, { contentType: mime, cacheControl: '43200', upsert: false }),
             new Promise((_, rej) => setTimeout(() => rej(new Error('upload_timeout')), 35000))
           ]);
           if (stopRef && stopRef.abort) throw new Error('abort');
           if (!up.error) {
             window._pcStoryBucket = bucket;
-            if (onPct) onPct(100, blob.size, blob.size);
+            emitPct(100, blob.size, blob.size);
             return { url: supa.storage.from(bucket).getPublicUrl(sp).data.publicUrl, bucket };
           }
           lastErr = up.error;
+          if (isMissingBucket(up.error)) badSet.add(bucket);
         } finally {
           clearInterval(beat);
         }
       } catch (e2) {
         if (e2 && e2.message === 'abort') throw e2;
         lastErr = e2;
+        if (isMissingBucket(e2)) badSet.add(bucket);
       }
     }
+  }
+  if (/^image\//.test(mime || '') && blob && blob.size <= 350000) {
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(String(rd.result || ''));
+        rd.onerror = reject;
+        rd.readAsDataURL(blob);
+      });
+      if (dataUrl && dataUrl.startsWith('data:image/')) {
+        emitPct(100, blob.size, blob.size);
+        return { url: dataUrl, bucket: 'inline' };
+      }
+    } catch (_) {}
   }
   throw lastErr || new Error('upload');
 }
@@ -20798,8 +20926,14 @@ function storyModal(defaultTarget = 'self') {
     const hud = q('#igStProgHud');
     if (!hud) return;
     hud.classList.toggle('hidden', !show);
-    if (!show) return;
-    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (!show) { st._hudMaxPct = 0; return; }
+    let clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (errMode) {
+      st._hudMaxPct = 0;
+    } else if (st.publishing) {
+      clamped = Math.max(st._hudMaxPct || 0, clamped);
+      st._hudMaxPct = clamped;
+    }
     const arc = q('#sProgArc');
     if (arc) {
       const circ = 2 * Math.PI * 27;
@@ -21195,7 +21329,7 @@ function storyModal(defaultTarget = 'self') {
       return toast('🤖 متن استوری نامناسب است.');
     }
 
-    st.abort = false; st.cancel = null; st.publishing = true;
+    st.abort = false; st.cancel = null; st.publishing = true; st._hudMaxPct = 0;
     const goBtn = q('#sGo');
     goBtn.disabled = true; goBtn.textContent = 'در حال ارسال…';
     setProgressHud(true, 4, '۱/۴ آماده‌سازی رسانه…', st.mode === 'text' ? 'طراحی بوم استوری' : (st.file ? `${fmtMb(st.file.size)} مگابایت` : ''));
@@ -21243,9 +21377,10 @@ function storyModal(defaultTarget = 'self') {
       if (r.blob.size > STORY_LIMIT) throw new Error('big');
 
       const at = Date.now();
+      const rand = Math.random().toString(36).slice(2, 6);
       const mime = r.mime || 'image/jpeg';
       const ext = /png/.test(mime) ? 'png' : /webp/.test(mime) ? 'webp' : /jpeg|jpg/.test(mime) ? 'jpg' : /mp4/.test(mime) ? 'mp4' : 'webm';
-      const sp = target === 'self' ? `${me.uid}/${at}.${ext}` : `${me.uid}/room_${target}_${at}.${ext}`;
+      const sp = target === 'self' ? `${me.uid}/${at}_${rand}.${ext}` : `${me.uid}/room_${target}_${at}_${rand}.${ext}`;
 
       setProgressHud(true, 45, '۳/۴ آپلود به سرور…', `۰.۰ / ${fmtMb(r.blob.size)} MB`);
       const upRes = await uploadStoryWithProgress(sp, r.blob, mime, (upPct, sentB, totB) => {
@@ -21254,7 +21389,7 @@ function storyModal(defaultTarget = 'self') {
       }, st);
 
       if (st.abort) {
-        try { supa.storage.from(upRes.bucket).remove([sp]); } catch (_) {}
+        if (upRes.bucket && upRes.bucket !== 'inline') { try { supa.storage.from(upRes.bucket).remove([sp]); } catch (_) {} }
         throw new Error('abort');
       }
 
@@ -21265,7 +21400,7 @@ function storyModal(defaultTarget = 'self') {
         name: target === 'channel' ? 'کانال رسمی پرو چت' : target === 'public' ? 'گپ عمومی پرو چت' : me.name,
         cap, at,
         dur: Math.round(r.dur || (r.kind === 'image' ? 6 : STORY_MAX)),
-        mime, url: upRes.url, sp, bucket: upRes.bucket,
+        mime, url: upRes.url, sp: upRes.bucket === 'inline' ? '' : sp, bucket: upRes.bucket,
         kind: r.kind || (st.mode === 'text' || !st.isVid ? 'image' : 'video')
       };
 
@@ -21282,7 +21417,7 @@ function storyModal(defaultTarget = 'self') {
               name: me.name,
               cap, at,
               dur: payload.dur,
-              mime, url: upRes.url, sp,
+              mime, url: upRes.url, sp: payload.sp,
               kind: payload.kind
             };
             await setDoc(doc(db, 'stories', me.uid), minPayload);
@@ -21297,10 +21432,10 @@ function storyModal(defaultTarget = 'self') {
           rooms[target] = Object.assign({}, rooms[target] || {}, { story: payload });
         }
       } catch (dbErr) {
-        try { supa.storage.from(upRes.bucket).remove([sp]); } catch (_) {}
+        if (upRes.bucket && upRes.bucket !== 'inline') { try { supa.storage.from(upRes.bucket).remove([sp]); } catch (_) {} }
         throw dbErr;
       }
-      if (oldSp && oldSp !== sp) {
+      if (oldSp && oldSp !== sp && oldBucket !== 'inline') {
         try {
           supa.storage.from(oldBucket).remove([oldSp]).then(() => {}, () => {});
           if (oldBucket !== 'stories') supa.storage.from('stories').remove([oldSp]).then(() => {}, () => {});
@@ -24172,11 +24307,11 @@ function vcApplyLocalAudioEnabled() {
     try { pc.getSenders().forEach(s => { if (s.track && s.track.kind === 'audio') s.track.enabled = on; }); } catch (_) {}
   });
 }
-function vcCtrlAttach(roomId) {
+function vcCtrlAttach(roomId, skipRender) {
   if (!roomId || !me) return null;
   const t = roomType(roomId);
   if (t !== 'public' && t !== 'group') return null;
-  if (vcCtrlMap[roomId]) { vcRenderRoomBar(); return vcCtrlMap[roomId]; }
+  if (vcCtrlMap[roomId]) return vcCtrlMap[roomId];
   const r = rooms[roomId] || {};
   const entry = {
     ch: null, ready: null, roster: {},
@@ -24232,7 +24367,7 @@ function vcCtrlAttach(roomId) {
       }
     });
   });
-  vcRenderRoomBar();
+  if (!skipRender) vcRenderRoomBar();
   return entry;
 }
 function vcCtrlCleanup() {
@@ -24388,7 +24523,7 @@ function vcRenderRoomBar() {
   const show = (t === 'public' || t === 'group') && $('app')?.classList.contains('chat');
   bar.classList.toggle('hidden', !show);
   if (!show) { bar.innerHTML = ''; return; }
-  vcCtrlAttach(room);
+  vcCtrlAttach(room, true);
   const st = vcCtrlState(room), list = vcRoster(room), inThis = !!(VC && VC.kind === 'grp' && VC.room === room);
   const mgr = vcCanManage(room);
   const handCount = mgr ? Object.keys(st.hands || {}).length : 0;
@@ -26190,12 +26325,22 @@ function galInit() {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     const total = (me.photo ? 1 : 0) + (me.gallery || []).length + (me.photoPending ? 1 : 0);
     if (total >= GAL_MAX) return toast('حداکثر ۴ عکس می‌شود گذاشت');
-    if (!isStaff() && me.photoPending) return toast('یک عکس منتظر تایید داری؛ بعد از تایید عکس بعدی را بگذار ⏳');
+    if (!isAdmin() && me.photoPending) return toast('یک عکس منتظر تایید سازنده داری؛ بعد از تایید عکس بعدی را بگذار ⏳');
     try {
-      const p = await shrinkImage(f, 240, .72);
-      if (isStaff()) await updateDoc(doc(db, 'users', me.uid), me.photo ? { gallery: [...(me.gallery || []), p] } : { photo: p });
-      else await updateDoc(doc(db, 'users', me.uid), { photoPending: p, photoMode: me.photo ? 'add' : 'main', photoRejected: 0 });
-      toast(isStaff() ? 'عکس اضافه شد ✨' : 'عکس برای تایید ناظر ارسال شد ⏳'); later();
+      let p = await shrinkImage(f, 360, .80);
+      try { const up = await uploadAvatar(p); if (up) p = up; } catch (_) {}
+      if (isAdmin()) {
+        const upd = me.photo ? { gallery: [...(me.gallery || []), p] } : { photo: p, photoAt: serverNow() };
+        await updateDoc(doc(db, 'users', me.uid), upd);
+        Object.assign(me, upd);
+        if (users[me.uid]) Object.assign(users[me.uid], upd);
+      } else {
+        const upd = { photoPending: p, photoMode: me.photo ? 'add' : 'main', photoRejected: 0, photoReqAt: serverNow() };
+        await updateDoc(doc(db, 'users', me.uid), upd);
+        Object.assign(me, upd);
+        if (users[me.uid]) Object.assign(users[me.uid], upd);
+      }
+      toast(isAdmin() ? 'عکس اضافه شد ✨' : '⏳ عکس برای تایید سازنده ارسال شد'); later();
     } catch { toast('عکس اضافه نشد. دوباره امتحان کن'); }
   };
 }
@@ -38152,6 +38297,192 @@ html[data-theme="light"] #hmDr{
 html[data-theme="light"] .dr-top{background:#1d314f;color:#fff}
 html[data-theme="light"] .dr-it{
   background:#ffffff!important;color:#0f172a!important;border:1px solid #e2e8f0!important;margin-bottom:6px;
+}
+
+/* ================================================================
+   v2.0.0: Pre-login Changelog Modal, Separated Header Pills,
+   Light Composer Fix, Pending Avatar Pill & Capsule Buttons Polish
+================================================================ */
+#vcRoomBar:empty{display:none!important}
+
+/* Pre-login Update Changelog Modal */
+.auth-chg-pill{
+  width:100%;margin-top:8px;min-height:42px;padding:8px 16px;
+  border-radius:999px!important;border:1px solid rgba(56,189,248,.4);
+  background:rgba(56,189,248,.12);color:#7dd3fc;
+  font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:transform .14s ease,background .16s ease;
+}
+.auth-chg-pill:active{transform:scale(.97)}
+html[data-theme="light"] .auth-chg-pill{
+  background:#eff6ff!important;border-color:#bfdbfe!important;color:#1d4ed8!important;
+}
+
+.pc-chg-ov{
+  position:fixed;inset:0;z-index:9500;
+  background:rgba(6,10,22,.72);backdrop-filter:blur(10px);
+  display:grid;place-items:center;padding:18px;
+  animation:aF .2s ease;
+}
+.pc-chg-ov.hidden{display:none!important}
+.pc-chg-card{
+  width:min(420px,100%);max-height:88dvh;overflow-y:auto;
+  border-radius:28px;padding:20px 18px 18px;direction:rtl;text-align:right;
+  background:linear-gradient(165deg,#131b31,#0c1222);
+  border:1px solid rgba(148,163,184,.24);color:#f1f5f9;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+.pc-chg-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 14px;border-radius:999px;font-size:.74rem;font-weight:900;
+  background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(139,92,246,.26));
+  border:1px solid rgba(125,211,252,.4);color:#bae6fd;margin-bottom:10px;
+}
+.pc-chg-title{margin:0 0 4px;font-size:1.18rem;font-weight:900;color:#ffffff}
+.pc-chg-sub{margin:0 0 12px;font-size:.82rem;color:#94a3b8}
+.pc-chg-list{
+  list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px;
+}
+.pc-chg-list li{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 12px;
+  border-radius:18px;background:rgba(30,41,59,.72);
+  border:1px solid rgba(148,163,184,.16);
+}
+.pc-chg-list li i{
+  flex:none;width:34px;height:34px;border-radius:999px;
+  display:grid;place-items:center;font-style:normal;font-size:1rem;
+  background:rgba(56,189,248,.16);
+}
+.pc-chg-list li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pc-chg-list li b{font-size:.84rem;font-weight:800;color:#f8fafc}
+.pc-chg-list li small{font-size:.74rem;line-height:1.55;color:#cbd5e1}
+.pc-chg-go{
+  width:100%;min-height:48px;border-radius:999px!important;
+  font-size:.94rem;font-weight:900;
+}
+
+html[data-theme="light"] .pc-chg-card{
+  background:#ffffff!important;border-color:#e2e8f0!important;color:#0f172a!important;
+  box-shadow:0 24px 60px -12px rgba(15,23,42,.26)!important;
+}
+html[data-theme="light"] .pc-chg-badge{
+  background:#eff6ff!important;border-color:#bfdbfe!important;color:#1d4ed8!important;
+}
+html[data-theme="light"] .pc-chg-title{color:#0f172a!important}
+html[data-theme="light"] .pc-chg-sub{color:#64748b!important}
+html[data-theme="light"] .pc-chg-list li{
+  background:#f8fafc!important;border-color:#e2e8f0!important;
+}
+html[data-theme="light"] .pc-chg-list li i{background:#dbeafe!important}
+html[data-theme="light"] .pc-chg-list li b{color:#0f172a!important}
+html[data-theme="light"] .pc-chg-list li small{color:#475569!important}
+
+/* Auth Card in Light Soroush+ Mode + Capsule Buttons */
+html[data-theme="light"] #auth .auth-card{
+  background:#ffffff!important;border:1px solid #e2e8f0!important;color:#0f172a!important;
+  border-radius:26px!important;box-shadow:0 18px 46px -16px rgba(15,23,42,.18)!important;
+}
+html[data-theme="light"] #auth .auth-card::before,
+html[data-theme="light"] #auth .auth-card::after{display:none!important}
+html[data-theme="light"] #auth .auth-card .logo{
+  color:#1d4ed8!important;-webkit-text-fill-color:#1d4ed8!important;filter:none!important;
+}
+html[data-theme="light"] #auth .auth-card .sub,
+html[data-theme="light"] #auth .auth-card .field label,
+html[data-theme="light"] #auth .auth-card .auth-hint{color:#475569!important}
+html[data-theme="light"] #auth .auth-card .tabs{
+  background:#f1f5f9!important;border:1px solid #e2e8f0!important;border-radius:999px!important;padding:4px!important;
+}
+html[data-theme="light"] #auth .auth-card .tabs button{
+  border-radius:999px!important;background:transparent!important;border:0!important;color:#475569!important;
+}
+html[data-theme="light"] #auth .auth-card .tabs button.on{
+  background:#2563eb!important;color:#ffffff!important;box-shadow:0 4px 12px -4px rgba(37,99,235,.45)!important;
+}
+html[data-theme="light"] #auth .auth-card .field input{
+  background:#f8fafc!important;border:1px solid #cbd5e1!important;color:#0f172a!important;border-radius:999px!important;
+}
+
+/* Separated Top Chat Header & Capsule Action Pills */
+#main:not(.dmv) .head{
+  flex-wrap:wrap!important;align-items:center!important;row-gap:8px!important;column-gap:8px!important;
+  padding:8px 10px!important;margin:calc(8px + env(safe-area-inset-top,0px)) 10px 6px!important;
+  border-radius:22px!important;
+}
+html[data-theme="light"] #main:not(.dmv) .head{
+  background:rgba(255,255,255,.95)!important;
+  border:1px solid #e2e8f0!important;
+  color:#0f172a!important;
+  box-shadow:0 8px 24px -10px rgba(15,23,42,.15)!important;
+}
+html[data-theme="light"] #main .head .t b{color:#0f172a!important}
+html[data-theme="light"] #main .head #hSub:not(.on):not(.typing){color:#64748b!important}
+html[data-theme="light"] #main .head #hSub.on{color:#16a34a!important}
+html[data-theme="light"] #main .head #hSub.typing{color:#2563eb!important}
+
+#main:not(.dmv) .head .back{
+  width:38px!important;height:38px!important;min-width:38px!important;
+  border-radius:999px!important;padding:0!important;flex:none!important;
+}
+#main:not(.dmv) .head .t{
+  flex:1 1 calc(100% - 110px)!important;min-width:0!important;
+}
+#main:not(.dmv) .head .head-acts{
+  width:100%!important;display:flex!important;align-items:center!important;
+  justify-content:flex-start!important;flex-wrap:wrap!important;gap:7px!important;
+  padding-top:7px!important;border-top:1px solid rgba(148,163,184,.2)!important;
+}
+#main:not(.dmv) .head .head-acts .icon{
+  width:auto!important;min-width:38px!important;height:34px!important;
+  padding:0 12px!important;border-radius:999px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;font-size:.82rem!important;font-weight:800!important;
+  white-space:nowrap!important;flex:0 0 auto!important;position:relative!important;overflow:visible!important;
+}
+#main:not(.dmv) .head .head-acts .icon.hidden{display:none!important}
+#main:not(.dmv) .head .head-acts #btnCall:not(.hidden)::after{content:'تماس';font-size:.73rem;font-weight:800}
+#main:not(.dmv) .head .head-acts #btnSearch:not(.hidden)::after{content:'جستجو';font-size:.73rem;font-weight:800}
+#main:not(.dmv) .head .head-acts #btnRoomMusic:not(.hidden)::after{content:'موزیک';font-size:.73rem;font-weight:800}
+#main:not(.dmv) .head .head-acts #btnWall:not(.hidden)::after{content:'زمینه';font-size:.73rem;font-weight:800}
+#main:not(.dmv) .head .head-acts #btnRoomEmo:not(.hidden)::after{content:'ایموجی';font-size:.73rem;font-weight:800}
+#main:not(.dmv) .head .head-acts #btnRoomStory:not(.hidden){
+  width:auto!important;padding:0 13px!important;height:34px!important;
+  border-radius:999px!important;font-size:.74rem!important;gap:5px!important;
+}
+#main.dmv .head .head-acts{
+  display:flex!important;align-items:center!important;gap:6px!important;
+  flex:none!important;width:auto!important;padding:0!important;border:0!important;
+}
+#main.dmv .head .icon{border-radius:999px!important}
+
+/* Light-Mode Chat Composer Input Fix (#inMsg) + Capsule Bar Controls */
+html[data-theme="light"] #main #composer{
+  background:rgba(255,255,255,.96)!important;border:1px solid #cbd5e1!important;
+  border-radius:999px!important;
+}
+html[data-theme="light"] #main #composer .bar textarea#inMsg,
+html[data-theme="light"] #main #composer .bar textarea{
+  background:#f1f5f9!important;border:1px solid #cbd5e1!important;
+  color:#0f172a!important;border-radius:999px!important;
+}
+html[data-theme="light"] #main #composer .bar textarea::placeholder{color:#64748b!important}
+.bar .plusb,.bar .stkb,.bar .send{border-radius:999px!important}
+
+/* Creator Approval Notice Pill on Profile / Edit Profile */
+.pf2-pend-note{
+  margin-top:8px;padding:7px 14px;border-radius:999px;display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;font-size:.76rem;font-weight:800;line-height:1.45;
+  background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.42);color:#fde68a;
+}
+html[data-theme="light"] .pf2-pend-note{
+  background:#fef3c7!important;border-color:#fcd34d!important;color:#92400e!important;
+}
+
+/* App-wide Capsule Buttons & Chips Polish */
+.btn,.chip,.tabs button,.pf-tabs button,.acts2 button,.areq .gbtns button,
+.pt-acts button,.qz-tabs button,.adm-tabs button,.vc-rb-adm{
+  border-radius:999px!important;
 }
 </style>
 </body>
